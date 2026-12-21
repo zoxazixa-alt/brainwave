@@ -210,3 +210,23 @@ test('configure changes settings only in the lobby', () => {
   assert.equal(g.snapshotFor('a').q.durationMs, 12000);
   assert.throws(() => g.configure({ difficulty: 'easy' }));
 });
+
+test('prepare puts the room into a starting countdown', () => {
+  const { g } = clockGame();
+  g.addPlayer('a', 'Ada');
+  g.prepare();
+  assert.equal(g.phase, 'starting');
+  assert.equal(g.snapshotFor('a').phase, 'starting');
+  assert.equal(g.snapshotFor('a').q, null);
+  assert.throws(() => g.configure({ difficulty: 'hard' }));
+});
+
+test('rename keeps color and score and avoids duplicates', () => {
+  const { g } = clockGame();
+  const a = g.addPlayer('a', 'Ada');
+  g.addPlayer('b', 'Ben');
+  assert.equal(g.rename('a', 'Ben').name, 'Ben 2');
+  assert.equal(g.rename('a', 'Ada').name, 'Ada');
+  assert.equal(g.standings().find(p => p.key === 'a').color, a.color);
+  assert.equal(g.rename('zzz', 'X'), null);
+});

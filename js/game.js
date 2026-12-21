@@ -69,12 +69,23 @@ export class Game {
   addPlayer(key, name) {
     const existing = this.players.get(key);
     if (existing) { existing.connected = true; return { ...existing }; }
+    const p = { key, name: this.uniqueName(name), color: PALETTE[this.colorIndex++ % PALETTE.length], score: 0, streak: 0, last: 0, connected: true };
+    this.players.set(key, p);
+    return { ...p };
+  }
+
+  uniqueName(name, exceptKey = null) {
     const base = cleanName(name);
-    const taken = new Set([...this.players.values()].map(p => p.name.toLowerCase()));
+    const taken = new Set([...this.players.values()].filter(p => p.key !== exceptKey).map(p => p.name.toLowerCase()));
     let finalName = base;
     for (let n = 2; taken.has(finalName.toLowerCase()); n++) finalName = `${base} ${n}`;
-    const p = { key, name: finalName, color: PALETTE[this.colorIndex++ % PALETTE.length], score: 0, streak: 0, last: 0, connected: true };
-    this.players.set(key, p);
+    return finalName;
+  }
+
+  rename(key, name) {
+    const p = this.players.get(key);
+    if (!p) return null;
+    p.name = this.uniqueName(name, key);
     return { ...p };
   }
 
@@ -128,6 +139,7 @@ export class Game {
     return this.lastReveal;
   }
 
+  prepare() { this.phase = 'starting'; }
   showLeaderboard() { this.phase = 'leaderboard'; }
   finish() { this.phase = 'final'; }
   isLastQuestion() { return this.index >= this.length; }

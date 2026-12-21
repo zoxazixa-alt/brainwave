@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15112b">
+<title>Brainwave · Party trivia</title>
+<meta name="description" content="Party trivia for everyone's phone. One person hosts, friends join with a 4-letter code. Three difficulty levels, thousands of questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2315112b'/%3E%3Cpath d='M18 44 32 18l14 26z' fill='%23ff6b5b'/%3E%3Ccircle cx='44' cy='22' r='7' fill='%23ffc93c'/%3E%3C/svg%3E">
+</head>
+<body>
+<div class="sky" aria-hidden="true">
+  <span class="drift tri"></span><span class="drift dia"></span><span class="drift dot"></span><span class="drift sq"></span>
+  <span class="drift tri t2"></span><span class="drift dot d2"></span>
+</div>
+
+<header class="bar">
+  <button class="brand" id="btn-home" type="button" aria-label="Brainwave home">
+    <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <span class="word">Brainwave</span>
+  </button>
+  <div class="bar-right">
+    <span class="room-pill" id="room-pill" hidden></span>
+    <button class="icon-btn" id="btn-mute" type="button" aria-pressed="false" aria-label="Mute sounds">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="app">
+  <!-- Home -->
+  <section class="screen" id="home">
+    <div class="hero">
+      <h1>Party trivia for<br>everyone's phone</h1>
+      <p class="lede">One screen hosts. Friends join from their phones with a four-letter code. The fastest right answer wins.</p>
+      <div class="cta">
+        <button class="btn primary big" id="btn-host" type="button">Host a game</button>
+        <button class="btn ghost big" id="btn-join" type="button">Join a game</button>
+      </div>
+      <p class="notice" id="home-notice" role="status" hidden></p>
+    </div>
+    <div class="preview" aria-hidden="true">
+      <div class="pv-card">
+        <div class="pv-top"><span class="chip">Geography</span><span class="pv-ring">12</span></div>
+        <p class="pv-q">Which strait separates Spain from Morocco?</p>
+        <div class="pv-tiles">
+          <span class="tile c0"><b>▲</b>Strait of Gibraltar</span>
+          <span class="tile c1"><b>◆</b>Bosporus</span>
+          <span class="tile c2"><b>●</b>Strait of Messina</span>
+          <span class="tile c3"><b>■</b>Dardanelles</span>
+        </div>
+      </div>
+    </div>
+    <ol class="steps">
+      <li><b>Host</b> opens a room on a laptop, TV or phone.</li>
+      <li><b>Friends join</b> with the code or by scanning the QR.</li>
+      <li><b>Answer fast.</b> Speed and streaks earn bonus points.</li>
+    </ol>
+  </section>
+
+  <!-- Join -->
+  <section class="screen" id="join" hidden>
+    <form class="card narrow" id="join-form" novalidate>
+      <h2>Join a game</h2>
+      <label for="join-code">Room code</label>
+      <input id="join-code" name="code" class="code-input" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="ABCD" required>
+      <label for="join-name">Your name</label>
+      <input id="join-name" name="name" maxlength="16" autocomplete="nickname" placeholder="e.g. Sam" required>
+      <p class="error" id="join-error" role="alert"></p>
+      <button class="btn primary big wide" id="btn-join-go" type="submit">Join</button>
+    </form>
+  </section>
+
+  <!-- Host lobby -->
+  <section class="screen" id="host-setup" hidden>
+    <div class="lobby">
+      <div class="card invite">
+        <p class="label">Room code</p>
+        <div class="code" id="room-code" aria-live="polite">····</div>
+        <div class="qr" id="qr" aria-label="QR code to join"></div>
+        <p class="invite-url" id="invite-url"></p>
+        <button class="btn ghost wide" id="btn-copy" type="button">Copy invite link</button>
+        <p class="hint" id="host-status" role="status">Opening your room…</p>
+      </div>
+      <div class="card settings">
+        <h2>Game settings</h2>
+        <fieldset>
+          <legend>Difficulty</legend>
+          <div class="seg" id="seg-difficulty" role="radiogroup">
+            <button type="button" role="radio" data-v="easy">Easy<small>20s</small></button>
+            <button type="button" role="radio" data-v="medium">Medium<small>15s</small></button>
+            <button type="button" role="radio" data-v="hard">Hard<small>12s ×2 pts</small></button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Questions</legend>
+          <div class="seg" id="seg-length" role="radiogroup">
+            <button type="button" role="radio" data-v="10">10</button>
+            <button type="button" role="radio" data-v="15">15</button>
+            <button type="button" role="radio" data-v="20">20</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Categories</legend>
+          <div class="chips" id="cat-chips"></div>
+        </fieldset>
+        <div class="row-play">
+          <label class="switch"><input type="checkbox" id="host-plays" checked><span></span>I'm playing too</label>
+          <input id="host-name" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="nickname">
+        </div>
+      </div>
+      <div class="card players">
+        <div class="players-head"><h2>Players</h2><span class="count" id="player-count">0</span></div>
+        <ul class="plist" id="lobby-players"></ul>
+        <p class="hint" id="lobby-empty">Players appear here as they join.</p>
+        <button class="btn primary big wide" id="btn-start" type="button" disabled>Start game</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Phone waiting room -->
+  <section class="screen" id="wait" hidden>
+    <div class="card narrow center">
+      <div class="avatar xl" id="wait-avatar"></div>
+      <h2 id="wait-title">You're in!</h2>
+      <p class="lede small" id="wait-text">Waiting for the host to start the game.</p>
+      <ul class="plist compact" id="wait-players"></ul>
+    </div>
+  </section>
+
+  <!-- Countdown -->
+  <section class="screen" id="starting" hidden>
+    <div class="countdown">
+      <p class="label" id="start-label">Get ready</p>
+      <div class="big-num" id="start-num">3</div>
+      <p class="lede small" id="start-meta"></p>
+    </div>
+  </section>
+
+  <!-- Question + reveal -->
+  <section class="screen" id="play" hidden>
+    <div class="qhead">
+      <span class="qnum" id="q-num">1 / 10</span>
+      <span class="chip" id="q-cat">Science</span>
+      <div class="ring" id="ring" role="timer" aria-label="Time left">
+        <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="track" cx="22" cy="22" r="19"/><circle class="arc" id="ring-arc" cx="22" cy="22" r="19"/></svg>
+        <span id="ring-num">20</span>
+      </div>
+    </div>
+    <h2 class="question" id="q-text"></h2>
+    <div class="tiles" id="tiles">
+      <button class="tile c0" data-i="0" type="button"><b>▲</b><span></span><em class="cnt"></em></button>
+      <button class="tile c1" data-i="1" type="button"><b>◆</b><span></span><em class="cnt"></em></button>
+      <button class="tile c2" data-i="2" type="button"><b>●</b><span></span><em class="cnt"></em></button>
+      <button class="tile c3" data-i="3" type="button"><b>■</b><span></span><em class="cnt"></em></button>
+    </div>
+    <div class="play-foot">
+      <p class="status" id="play-status" role="status"></p>
+      <div class="host-ctl" id="host-ctl" hidden>
+        <span class="answered" id="answered"></span>
+        <button class="btn ghost" id="btn-next" type="button">Next</button>
+      </div>
+    </div>
+    <div class="reveal" id="reveal" hidden>
+      <div class="result" id="result">
+        <span class="res-title" id="res-title"></span>
+        <span class="res-points" id="res-points"></span>
+        <span class="res-meta" id="res-meta"></span>
+      </div>
+      <p class="fact" id="fact"></p>
+    </div>
+  </section>
+
+  <!-- Leaderboard -->
+  <section class="screen" id="board" hidden>
+    <div class="board-head">
+      <h2 id="board-title">Leaderboard</h2>
+      <p class="lede small" id="board-sub"></p>
+    </div>
+    <ol class="ranks" id="ranks"></ol>
+    <div class="board-foot">
+      <p class="hint" id="board-next"></p>
+      <button class="btn primary" id="btn-board-next" type="button" hidden>Next question</button>
+    </div>
+  </section>
+
+  <!-- Final -->
+  <section class="screen" id="final" hidden>
+    <h2 class="final-title" id="final-title">Final scores</h2>
+    <div class="podium" id="podium"></div>
+    <ol class="ranks static" id="final-ranks"></ol>
+    <div class="final-actions" id="final-host" hidden>
+      <button class="btn primary big" id="btn-again" type="button">Play again</button>
+      <button class="btn ghost big" id="btn-settings" type="button">New settings</button>
+    </div>
+    <p class="hint center" id="final-wait" hidden>Waiting for the host to start another round…</p>
+  </section>
+
+  <!-- Disconnected -->
+  <section class="screen" id="closed" hidden>
+    <div class="card narrow center">
+      <h2 id="closed-title">The host left the game</h2>
+      <p class="lede small" id="closed-text">The room has closed. Thanks for playing!</p>
+      <button class="btn primary big wide" id="btn-closed-home" type="button">Back to start</button>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  Questions from <a href="https://the-trivia-api.com" target="_blank" rel="noopener">The Trivia API</a> · Built-in questions if it's offline
+</footer>
+
+<p class="toast" id="toast" role="status" hidden></p>
+<p class="sr-only" id="announce" aria-live="assertive"></p>
+<canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
