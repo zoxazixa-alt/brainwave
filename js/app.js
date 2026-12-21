@@ -191,11 +191,13 @@ import * as sound from './sound.js';
           broadcast();
           if (mine.game.phase === 'question' && mine.game.allAnswered()) later(doReveal, 600);
         },
+        onBack: key => { mine.game.setConnected(key, true); broadcast(); },
         onError: err => { if (err?.type !== 'peer-unavailable') toast('Connection hiccup. Players can keep playing.'); },
       });
       if (host !== mine) { net.close(); return; }
       host.net = net;
       showInvite(net.code);
+      renderLocal();
       window.onbeforeunload = () => (host && host.game.players.size > (host.settings.plays ? 1 : 0) ? 'Leaving will end the game for everyone.' : undefined);
       keepAwake(true);
     } catch {

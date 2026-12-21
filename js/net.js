@@ -5,6 +5,8 @@
 const PREFIX = 'brainwave-v1-';
 const JOIN_TIMEOUT_MS = 8000;
 const OPEN_TIMEOUT_MS = 12000;
+const PING_MS = 2500;   // both sides send a heartbeat this often
+const SILENT_MS = 8000; // no message for this long means the other side is gone
 
 export function peerId(code) {
   return PREFIX + String(code).trim().toLowerCase();
@@ -29,7 +31,7 @@ function safeSend(conn, msg) {
   try { if (conn && conn.open) conn.send(msg); } catch { /* channel closing */ }
 }
 
-export async function hostRoom({ makeCode, onHello, onJoined, onAnswer, onLeave, onError }) {
+export async function hostRoom({ makeCode, onHello, onJoined, onAnswer, onLeave, onBack, onError }) {
   let peer = null;
   let code = '';
   for (let attempt = 0; attempt < 5 && !peer; attempt++) {
@@ -42,11 +44,17 @@ export async function hostRoom({ makeCode, onHello, onJoined, onAnswer, onLeave,
   }
 
   const conns = new Map(); // player key -> DataConnection
+  const heard = new Map(); // player key -> last time we heard from them
+  const quiet = new Set(); // keys reported as gone because they went silent
 
   peer.on('connection', conn => {
     let key = null;
     conn.on('data', msg => {
       if (!msg || typeof msg !== 'object') return;
+      if (key && conns.get(key) === conn) {
+        heard.set(key, Date.now());
+        if (quiet.delete(key)) onBack?.(key);
+      }
       if (msg.t === 'hello' && typeof msg.key === 'string' && msg.key) {
         const reply = onHello({ key: msg.key.slice(0, 64), name: String(msg.name ?? '').slice(0, 40) });
         if (reply?.t === 'welcome') {
@@ -54,6 +62,8 @@ export async function hostRoom({ makeCode, onHello, onJoined, onAnswer, onLeave,
           const old = conns.get(key);
           conns.set(key, conn);
           if (old && old !== conn) old.close();
+          heard.set(key, Date.now());
+          quiet.delete(key);
           safeSend(conn, reply);
           onJoined?.(key);
         } else {
@@ -65,7 +75,7 @@ export async function hostRoom({ makeCode, onHello, onJoined, onAnswer, onLeave,
       }
     });
     const gone = () => {
-      if (key && conns.get(key) === conn) { conns.delete(key); onLeave?.(key); }
+      if (key && conns.get(key) === conn) { conns.delete(key); heard.delete(key); quiet.delete(key); onLeave?.(key); }
     };
     conn.on('close', gone);
     conn.on('error', gone);
@@ -74,6 +84,17 @@ export async function hostRoom({ makeCode, onHello, onJoined, onAnswer, onLeave,
   // Losing the signalling server doesn't drop live players, but new joins need it back.
   peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); });
   peer.on('error', err => onError?.(err));
+
+  const pulse = setInterval(() => {
+    const now = Date.now();
+    for (const [key, conn] of conns) {
+      safeSend(conn, { t: 'ping' });
+      if (!quiet.has(key) && now - (heard.get(key) || now) > SILENT_MS) { quiet.add(key); onLeave?.(key); }
+    }
+  }, PING_MS);
+  // Tell phones right away when the host page closes, instead of letting them time out.
+  const bye = () => { for (const conn of conns.values()) safeSend(conn, { t: 'bye' }); };
+  globalThis.addEventListener?.('pagehide', bye);
 
   return {
     code,
@@ -85,7 +106,12 @@ export async function hostRoom({ makeCode, onHello, onJoined, onAnswer, onLeave,
       safeSend(conn, { t: 'kicked' });
       setTimeout(() => conn?.close(), 300);
     },
-    close() { peer.destroy(); },
+    close() {
+      clearInterval(pulse);
+      globalThis.removeEventListener?.('pagehide', bye);
+      bye();
+      setTimeout(() => peer.destroy(), 150);
+    },
   };
 }
 
@@ -95,6 +121,7 @@ export async function joinRoom({ code, key, name, onState, onClosed, onKicked, o
   let ended = false;
   let kicked = false;
   let retries = 0;
+  let heardAt = Date.now();
 
   function connect() {
     return new Promise((resolve, reject) => {
@@ -113,6 +140,8 @@ export async function joinRoom({ code, key, name, onState, onClosed, onKicked, o
       c.on('open', () => safeSend(c, { t: 'hello', key, name }));
       c.on('data', msg => {
         if (!msg || typeof msg !== 'object') return;
+        if (c === conn || msg.t === 'welcome') heardAt = Date.now();
+        if (msg.t === 'bye' && c === conn) { end(); onClosed?.(); return; }
         if (msg.t === 'welcome') { conn = c; finish(null, msg); }
         else if (msg.t === 'reject') finish(new Error(msg.reason || 'rejected'));
         else if (msg.t === 'state' && c === conn) onState(msg.s);
@@ -122,7 +151,14 @@ export async function joinRoom({ code, key, name, onState, onClosed, onKicked, o
     });
   }
 
+  let reconnecting = false;
   async function dropped() {
+    if (ended || reconnecting) return;
+    reconnecting = true;
+    try { await retry(); } finally { reconnecting = false; }
+  }
+
+  async function retry() {
     if (ended) return;
     if (kicked) { end(); return; }
     if (retries < 3) {
@@ -133,16 +169,30 @@ export async function joinRoom({ code, key, name, onState, onClosed, onKicked, o
         if (peer.disconnected && !peer.destroyed) peer.reconnect();
         await connect();
         retries = 0;
+        heardAt = Date.now();
         return;
       } catch { /* fall through to try again */ }
-      return dropped();
+      return retry();
     }
     end();
     onClosed?.();
   }
 
+  const pulse = setInterval(() => {
+    if (ended) return;
+    safeSend(conn, { t: 'ping' });
+    if (!reconnecting && Date.now() - heardAt > SILENT_MS) {
+      const stale = conn;
+      conn = null; // ignore anything late from the silent link
+      try { stale?.close(); } catch { /* ignore */ }
+      dropped();
+    }
+  }, PING_MS);
+
   function end() {
+    if (ended) return;
     ended = true;
+    clearInterval(pulse);
     try { conn?.close(); } catch { /* ignore */ }
     peer.destroy();
   }

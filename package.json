@@ -6,7 +6,9 @@
   "description": "Party trivia for phones: one host, friends join with a code.",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "e2e": "node tests/e2e.mjs"
+    "e2e": "node tests/e2e.mjs",
+    "smoke": "node tests/smoke.mjs",
+    "shots": "node tests/shots.mjs shots"
   },
   "devDependencies": {
     "peer": "^1.0.2"
