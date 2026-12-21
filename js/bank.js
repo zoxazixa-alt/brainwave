@@ -95,7 +95,7 @@ const ROWS = [
   ['medium', 'science', 'Which blood type is known as the universal donor for red cells?', 'O negative', 'AB positive', 'A negative', 'B positive', 'AB positive is the universal recipient.'],
   ['medium', 'geography', 'Which strait separates Spain from Morocco?', 'Strait of Gibraltar', 'Bosporus', 'Strait of Messina', 'Dardanelles', 'At its narrowest it is only about 14 km wide.'],
   ['medium', 'general_knowledge', 'Which number does the Roman numeral L stand for?', '50', '100', '500', '5', 'C is 100, D is 500 and V is 5.'],
-  ['medium', 'music', 'What nationality was the composer Frédéric Chopin?', 'Polish', 'French', 'Austrian', 'Hungarian', 'He was born near Warsaw and spent his later life in Paris.'],
+  ['medium', 'music', 'What nationality was the composer Frédéric Chopin?', 'Polish', 'Russian', 'Austrian', 'Hungarian', 'He was born near Warsaw and spent his later life in Paris.'],
   ['medium', 'sport_and_leisure', 'In American football, how many points is a touchdown worth?', 'Six', 'Three', 'Seven', 'Five', 'A successful extra-point kick then adds one more.'],
   ['medium', 'history', 'Who was the first woman to win a Nobel Prize?', 'Marie Curie', 'Mother Teresa', 'Rosalind Franklin', 'Florence Nightingale', 'She won for Physics in 1903 and again for Chemistry in 1911.'],
   ['medium', 'geography', 'What is the largest country in Africa by area?', 'Algeria', 'Sudan', 'DR Congo', 'Libya', 'Algeria took the title when South Sudan became independent in 2011.'],

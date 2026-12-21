@@ -34,11 +34,32 @@ export async function startServers({ port = 8181, peerPort = 9191 } = {}) {
   };
 }
 
-export async function newPage(browser, servers, { viewport = { width: 390, height: 844 }, api = 'fixture', timing = { countdown: 600, reveal: 900, board: 900 }, useLocalPeer = true } = {}) {
+export async function newPage(browser, servers, { viewport = { width: 390, height: 844 }, api = 'fixture', timing = { countdown: 600, reveal: 900, board: 900 }, net, useLocalPeer = true, wakeLockStub = false } = {}) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: viewport.width < 600 });
   const page = await context.newPage();
   const peer = useLocalPeer ? { host: '127.0.0.1', port: servers.peerPort, path: '/', secure: false } : undefined;
-  await page.addInitScript(cfg => { window.BW_CONFIG = cfg; }, { peer, timing });
+  await page.addInitScript(cfg => { window.BW_CONFIG = cfg; }, { peer, timing, net });
+  // Instruments for tests: every signalling socket and data channel the page opens.
+  await page.addInitScript(() => {
+    const WS = window.WebSocket;
+    window.__sockets = [];
+    window.WebSocket = class extends WS { constructor(...a) { super(...a); window.__sockets.push(this); } };
+    window.__dcs = [];
+    const make = RTCPeerConnection.prototype.createDataChannel;
+    RTCPeerConnection.prototype.createDataChannel = function (...a) { const dc = make.apply(this, a); window.__dcs.push(dc); return dc; };
+  });
+  if (wakeLockStub) {
+    await page.addInitScript(() => {
+      window.__vis = 'visible';
+      Object.defineProperty(document, 'visibilityState', { get: () => window.__vis, configurable: true });
+      window.__locks = [];
+      Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: {
+        request: async () => { const s = new EventTarget(); s.released = false; s.release = async () => { s.released = true; s.dispatchEvent(new Event('release')); }; window.__locks.push(s); return s; },
+      } });
+      window.__hide = () => { window.__vis = 'hidden'; for (const l of window.__locks) if (!l.released) l.release(); document.dispatchEvent(new Event('visibilitychange')); };
+      window.__show = () => { window.__vis = 'visible'; document.dispatchEvent(new Event('visibilitychange')); };
+    });
+  }
   if (api === 'fixture') {
     await page.route('https://the-trivia-api.com/**', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: FIXTURE }));
   } else if (api === 'down') {

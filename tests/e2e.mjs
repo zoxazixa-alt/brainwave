@@ -110,8 +110,11 @@ try {
   const crashAt = Date.now();
   const cdp = await host.context().newCDPSession(host);
   cdp.send('Page.crash').catch(() => {});
-  await Promise.all([visible(ada, 'closed', 30000), visible(ben, 'closed', 30000)]);
-  log(`host page crashed; phones noticed via heartbeat after ${((Date.now() - crashAt) / 1000).toFixed(1)} s`);
+  // Phones keep trying to get back in for 45 s after the host goes silent, then give up.
+  await Promise.all([visible(ada, 'closed', 75000), visible(ben, 'closed', 75000)]);
+  assert.equal(await ada.textContent('#closed-title'), 'Lost connection to the game');
+  assert.equal(await ada.isVisible('#btn-rejoin'), true, 'a lost phone is offered Rejoin');
+  log(`host page crashed; phones gave up after ${((Date.now() - crashAt) / 1000).toFixed(1)} s and offered Rejoin`);
 
   console.log('Scenario: host closes the tab normally');
   const { page: host2 } = await newPage(browser, servers, { viewport: { width: 1280, height: 800 } });
@@ -128,7 +131,9 @@ try {
   const closedAt = Date.now();
   await host2.close();
   await visible(cy, 'closed', 6000);
-  log(`host closed the tab; the phone showed "The host left the game" after ${((Date.now() - closedAt) / 1000).toFixed(1)} s`);
+  assert.equal(await cy.textContent('#closed-title'), 'The host ended the game');
+  assert.equal(await cy.isVisible('#btn-rejoin'), false, 'no Rejoin when the host ended it');
+  log(`host closed the tab; the phone showed "The host ended the game" after ${((Date.now() - closedAt) / 1000).toFixed(1)} s`);
 
   console.log('Scenario: wrong room code');
   const { page: lost } = await newPage(browser, servers);

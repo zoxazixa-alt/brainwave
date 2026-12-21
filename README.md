@@ -38,6 +38,6 @@ js/sound.js      sound effects
 npx http-server -c-1 .     # any static server works
 npm install                # test tools only
 npm test                   # unit tests
-npm run e2e                # three-browser game against a local PeerJS server
+npm run e2e                # multi-browser games against a local PeerJS server, incl. network trouble
 npm run smoke              # one game against the real PeerJS cloud and Trivia API
 ```

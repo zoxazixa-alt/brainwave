@@ -26,7 +26,7 @@ import * as sound from './sound.js';
   let player = null;    // { code, key, name, net }
   let lastState = null; // last snapshot rendered
   let current = 'home';
-  const view = { rows: new Set(), key: '', deadline: 0, duration: 1, picked: null, raf: 0, lastSecond: -1, countdown: 0, boardTimer: 0 };
+  const view = { rows: new Set(), coolTimer: 0, key: '', deadline: 0, duration: 1, picked: null, raf: 0, lastSecond: -1, countdown: 0, boardTimer: 0 };
 
   // ---------- helpers ----------
   function show(id) {
@@ -52,21 +52,33 @@ import * as sound from './sound.js';
   }
   const fmt = n => Number(n || 0).toLocaleString('en-US');
   let toastTimer = 0;
-  function toast(msg) {
+  function toast(msg, { sticky = false } = {}) {
     const t = $('toast');
     t.textContent = msg;
     t.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
+    if (!sticky) toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
   }
+  function hideToast() { clearTimeout(toastTimer); $('toast').hidden = true; }
   function announce(msg) { $('announce').textContent = msg; }
+  // Keep the screen on during a game. The browser drops the lock whenever the page is
+  // hidden, so take it again each time the page comes back.
   let wakeLock = null;
+  let wantAwake = false;
   async function keepAwake(on) {
+    wantAwake = on;
     try {
-      if (on && !wakeLock && navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen');
-      if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+      if (on && !wakeLock && navigator.wakeLock && document.visibilityState === 'visible') {
+        const lock = await navigator.wakeLock.request('screen');
+        wakeLock = lock;
+        lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+      }
+      if (!on && wakeLock) { const lock = wakeLock; wakeLock = null; await lock.release(); }
     } catch { wakeLock = null; }
   }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && wantAwake) keepAwake(true);
+  });
   function randomKey() {
     const a = new Uint8Array(12);
     crypto.getRandomValues(a);
@@ -115,16 +127,27 @@ import * as sound from './sound.js';
       const net = await joinRoom({
         code, key, name,
         onState: s => { lastState = s; render(s, false); },
-        onClosed: () => {
-          store.del('bw-session');
+        onClosed: reason => {
+          const lost = reason === 'lost';
+          if (!lost) store.del('bw-session');
           role = null;
+          player = null;
+          lastState = null;
+          view.key = '';
           keepAwake(false);
+          hideToast();
           $('room-pill').hidden = true;
+          $('closed-title').textContent = lost ? 'Lost connection to the game' : 'The host ended the game';
+          $('closed-text').textContent = lost ? 'Check your connection, then try rejoining. Your score is kept while the game is running.' : 'Thanks for playing!';
+          $('btn-rejoin').hidden = !lost;
+          $('btn-rejoin').dataset.code = code;
+          $('btn-rejoin').dataset.name = name;
           current = '';
           show('closed');
         },
         onKicked: () => { store.del('bw-session'); goHome('The host removed you from that game.'); },
-        onReconnecting: () => toast('Connection dropped. Reconnecting…'),
+        onReconnecting: () => toast('Connection dropped. Reconnecting…', { sticky: true }),
+        onReconnected: () => toast('Back in the game'),
       });
       role = 'player';
       player = { code, key, name: net.name, net };
@@ -185,7 +208,11 @@ import * as sound from './sound.js';
           return { t: 'welcome', key, name: p.name, color: p.color };
         },
         onJoined: () => broadcast(),
-        onAnswer: (key, choice) => handleAnswer(key, choice),
+        onAnswer: (key, choice, qi) => handleAnswer(key, choice, qi),
+        onSignal: ok => {
+          if (ok) toast('Game server reconnected');
+          else toast('Lost the game server. Players already in can keep playing; new players can join once it\'s back.', { sticky: true });
+        },
         onLeave: key => {
           mine.game.setConnected(key, false);
           broadcast();
@@ -256,8 +283,9 @@ import * as sound from './sound.js';
     render(s, true);
   }
 
-  function handleAnswer(key, choice) {
+  function handleAnswer(key, choice, qi) {
     const g = host.game;
+    if (qi != null && qi !== g.index) return; // an answer meant for an earlier question
     if (!g.submitAnswer(key, choice)) return;
     broadcast();
     if (g.allAnswered()) later(doReveal, 700);
@@ -314,11 +342,23 @@ import * as sound from './sound.js';
     else if (p === 'leaderboard') nextQuestion();
   }
 
+  // The host's Next buttons sleep for a moment whenever the screen changes, so a double
+  // tap, or a tap racing the automatic reveal, can't skip the phase everyone is about to see.
+  function coolNextButtons() {
+    const btns = [$('btn-next'), $('btn-board-next')];
+    for (const b of btns) { b.disabled = true; b.classList.add('cooling'); }
+    clearTimeout(view.coolTimer);
+    view.coolTimer = setTimeout(() => {
+      for (const b of btns) { b.disabled = false; b.classList.remove('cooling'); }
+    }, 450);
+  }
+
   // ---------- rendering ----------
   function render(s, isHost) {
     const key = s.phase + ':' + s.index;
     const entering = key !== view.key;
     view.key = key;
+    if (entering && isHost) coolNextButtons();
     if (s.phase !== 'question') stopRing();
     if (s.phase !== 'starting') clearInterval(view.countdown);
     if (s.phase !== 'leaderboard') clearInterval(view.boardTimer);
@@ -603,6 +643,12 @@ import * as sound from './sound.js';
     $('btn-host').addEventListener('click', startHosting);
     $('btn-join').addEventListener('click', () => showJoin(''));
     $('btn-closed-home').addEventListener('click', () => goHome());
+    $('btn-rejoin').addEventListener('click', e => {
+      const { code, name } = e.currentTarget.dataset;
+      showJoin(code);
+      $('join-name').value = name;
+      join(code, name);
+    });
 
     $('join-code').addEventListener('input', e => {
       e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
@@ -661,7 +707,7 @@ import * as sound from './sound.js';
       view.picked = i;
       sound.play('tap');
       if (role === 'host') handleAnswer(HOST_KEY, i);
-      else if (role === 'player') { player.net.answer(i); render(lastState, false); }
+      else if (role === 'player') { player.net.answer(i, lastState.index); render(lastState, false); }
     });
 
     window.addEventListener('hashchange', () => { if (!role) route(); });

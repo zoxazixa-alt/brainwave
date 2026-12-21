@@ -135,3 +135,22 @@ test('bank integrity', () => {
   for (const d of ['easy', 'medium', 'hard']) assert.ok(BANK.filter(b => b.difficulty === d).length >= 45, d);
   assert.equal(new Set(BANK.map(b => b.text.toLowerCase())).size, BANK.length, 'duplicate question text');
 });
+
+test('getQuestions gives up on a hanging API and uses the bank', { timeout: 3000 }, async () => {
+  const never = () => new Promise(() => {});
+  const t0 = Date.now();
+  const r = await getQuestions({ difficulty: 'easy', categories: ALL, count: 10, seen: new SeenStore(memStorage()), fetchImpl: never, rng, timeoutMs: 100 });
+  assert.equal(r.source, 'bank');
+  assert.equal(r.questions.length, 10);
+  assert.ok(Date.now() - t0 < 1000);
+});
+
+test('normalizeApi rejects items whose answers repeat', () => {
+  const item = { ...API[0], incorrectAnswers: [API[0].correctAnswer.toUpperCase(), 'B', 'C'] };
+  assert.equal(normalizeApi(item), null);
+});
+
+test('bank: the Chopin question offers no arguably-true wrong answer', () => {
+  const q = BANK.find(b => b.text.includes('Chopin'));
+  assert.ok(!q.wrong.includes('French'));
+});

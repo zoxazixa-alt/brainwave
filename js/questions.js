@@ -5,6 +5,7 @@ import { CATEGORIES } from './game.js';
 
 const API_BASE = 'https://the-trivia-api.com/v2/questions';
 const MAX_API_CALLS = 3;
+const API_TIMEOUT_MS = 5000;
 
 export function apiUrl(difficulty, categories) {
   let url = `${API_BASE}?limit=50&difficulties=${difficulty}&types=text_choice`;
@@ -16,6 +17,8 @@ export function normalizeApi(item) {
   if (!item || !item.id || !item.question?.text || !item.correctAnswer) return null;
   const wrong = (item.incorrectAnswers || []).filter(w => typeof w === 'string' && w.trim());
   if (wrong.length < 3) return null;
+  const all = [item.correctAnswer, ...wrong.slice(0, 3)].map(a => String(a).trim().toLowerCase());
+  if (new Set(all).size < 4) return null;
   return {
     id: 'tta-' + item.id,
     cat: item.category,
@@ -64,15 +67,18 @@ export class SeenStore {
   }
 }
 
-async function fetchBatch(url, fetchImpl) {
-  try {
-    const res = await fetchImpl(url);
+// One API call; null on any failure, including no answer within timeoutMs.
+async function fetchBatch(url, fetchImpl, timeoutMs) {
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  let timer;
+  const timedOut = new Promise(resolve => { timer = setTimeout(() => { ctrl?.abort(); resolve(null); }, timeoutMs); });
+  const attempt = (async () => {
+    const res = await fetchImpl(url, ctrl ? { signal: ctrl.signal } : undefined);
     if (!res.ok) return null;
     const data = await res.json();
     return Array.isArray(data) ? data : null;
-  } catch {
-    return null;
-  }
+  })().catch(() => null);
+  try { return await Promise.race([attempt, timedOut]); } finally { clearTimeout(timer); }
 }
 
 function fromBank(difficulty, categories, seen, taken, need, rng) {
@@ -90,13 +96,13 @@ function fromBank(difficulty, categories, seen, taken, need, rng) {
   return out;
 }
 
-export async function getQuestions({ difficulty, categories, count, seen, fetchImpl = globalThis.fetch, rng = Math.random }) {
+export async function getQuestions({ difficulty, categories, count, seen, fetchImpl = globalThis.fetch?.bind(globalThis), rng = Math.random, timeoutMs = API_TIMEOUT_MS }) {
   const picked = [];
   const taken = new Set();
   const texts = new Set();
   let apiCount = 0;
   for (let call = 0; call < MAX_API_CALLS && picked.length < count; call++) {
-    const batch = await fetchBatch(apiUrl(difficulty, categories), fetchImpl);
+    const batch = await fetchBatch(apiUrl(difficulty, categories), fetchImpl, timeoutMs);
     if (!batch) break;
     for (const item of batch) {
       const q = normalizeApi(item);
