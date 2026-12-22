@@ -1,12 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { normalizeApi, toRound, SeenStore, getQuestions, apiUrl } from '../js/questions.js';
+import { normalizeApi, toRound, SeenStore, getQuestions, apiUrl, quizzUrl, normalizeQuizz, QUIZZ_CATS } from '../js/questions.js';
 import { BANK } from '../js/bank.js';
+import { BANK_FR } from '../js/bank-fr.js';
 import { CATEGORIES } from '../js/game.js';
 
 const API = JSON.parse(readFileSync(new URL('./fixtures/api-easy.json', import.meta.url)));
 const ALL = CATEGORIES.map(c => c.key);
+const QZ = JSON.parse(readFileSync(new URL('./fixtures/quizz-facile.json', import.meta.url)));
+const quizzFetch = (urls = []) => async url => { urls.push(url); return { ok: true, status: 200, json: async () => structuredClone(QZ) }; };
 
 function memStorage() {
   const m = new Map();
@@ -172,4 +175,150 @@ test('bank: the Kazakhstan question explains the Nur-Sultan years', () => {
 test('bank: the Thimphu fact says how traffic is directed', () => {
   const q = BANK.find(b => b.text.includes('Bhutan'));
   assert.match(q.fact, /by hand/);
+});
+
+// ---- French questions (QuizzAPI + translated built-ins) ----
+
+test('quizzUrl asks for the whole list at one difficulty', () => {
+  assert.equal(quizzUrl('easy'), 'https://quizzapi.jomoreschi.fr/api/v2/quiz?limit=1000&difficulty=facile');
+  assert.equal(quizzUrl('medium'), 'https://quizzapi.jomoreschi.fr/api/v2/quiz?limit=1000&difficulty=normal');
+  assert.equal(quizzUrl('hard'), 'https://quizzapi.jomoreschi.fr/api/v2/quiz?limit=1000&difficulty=difficile');
+});
+
+test('every QuizzAPI category maps to exactly one of ours', () => {
+  const theirs = Object.values(QUIZZ_CATS).flat();
+  assert.equal(new Set(theirs).size, theirs.length);
+  assert.deepEqual(Object.keys(QUIZZ_CATS).sort(), [...ALL].sort());
+  for (const c of new Set(QZ.quizzes.map(q => q.category))) assert.ok(theirs.includes(c), c);
+  assert.deepEqual(QUIZZ_CATS.sport_and_leisure, ['sport', 'jeux_videos']);
+  assert.deepEqual(QUIZZ_CATS.society_and_culture, ['actu_politique']);
+});
+
+// QuizzAPI publishes no licence, so the fixture is made-up questions in its shape, not a copy of its content.
+test('the QuizzAPI fixture holds only made-up questions', () => {
+  assert.ok(QZ.quizzes.length >= 50);
+  for (const q of QZ.quizzes) assert.match(q.id, /^test-\d+$/, q.id);
+  for (const c of new Set(Object.values(QUIZZ_CATS).flat())) assert.ok(QZ.quizzes.some(q => q.category === c), 'covers ' + c);
+});
+
+test('normalizeQuizz maps a French item', () => {
+  const item = QZ.quizzes[0];
+  const r = normalizeQuizz(item);
+  assert.equal(r.id, 'qz-' + item.id);
+  assert.equal(r.cat, 'film_and_tv');
+  assert.equal(r.correct, item.answer.trim());
+  assert.equal(r.wrong.length, 3);
+  assert.equal(r.fact, '');
+  assert.ok(ALL.includes(r.cat));
+});
+
+test('normalizeQuizz keeps a question mark on the same line as its last word', () => {
+  const r = normalizeQuizz({ ...QZ.quizzes[0], question: '  Qui a peint « La Joconde » ?  ' });
+  assert.equal(r.text, 'Qui a peint «\u00a0La Joconde\u00a0»\u00a0?');
+});
+
+test('normalizeQuizz rejects malformed items', () => {
+  const ok = QZ.quizzes[0];
+  assert.equal(normalizeQuizz({ ...ok, answer: undefined }), null);
+  assert.equal(normalizeQuizz({ ...ok, answer: '  ' }), null);
+  assert.equal(normalizeQuizz({ ...ok, badAnswers: ['A', 'B'] }), null);
+  assert.equal(normalizeQuizz({ ...ok, badAnswers: ['Scar', ok.answer.toUpperCase(), 'Timon'] }), null);
+  assert.equal(normalizeQuizz({ ...ok, category: 'astrologie' }), null);
+  assert.equal(normalizeQuizz({ ...ok, question: '' }), null);
+  assert.equal(normalizeQuizz(null), null);
+});
+
+test('French game uses QuizzAPI and the chosen categories', async () => {
+  const urls = [];
+  const r = await getQuestions({ difficulty: 'easy', categories: ['history', 'geography'], count: 3, seen: new SeenStore(memStorage()), fetchImpl: quizzFetch(urls), rng, lang: 'fr' });
+  assert.deepEqual(urls, [quizzUrl('easy')]);
+  assert.equal(r.source, 'api');
+  assert.equal(r.questions.length, 3);
+  for (const q of r.questions) {
+    assert.ok(q.id.startsWith('qz-'), q.id);
+    assert.ok(['history', 'geography'].includes(q.cat), q.cat);
+  }
+});
+
+test('French game skips seen questions', async () => {
+  const seen = new SeenStore(memStorage());
+  const keep = QZ.quizzes.slice(0, 2).map(q => 'qz-' + q.id);
+  for (const q of QZ.quizzes) if (!keep.includes('qz-' + q.id)) seen.add('qz-' + q.id);
+  const r = await getQuestions({ difficulty: 'easy', categories: ALL, count: 10, seen, fetchImpl: quizzFetch(), rng, lang: 'fr' });
+  assert.equal(r.source, 'mixed');
+  assert.equal(r.questions.length, 10);
+  assert.deepEqual(r.questions.filter(q => q.id.startsWith('qz-')).map(q => q.id).sort(), [...keep].sort());
+  for (const q of r.questions) assert.ok(q.id.startsWith('qz-') || q.id.startsWith('bwfr-'), q.id);
+});
+
+test('French game reuses the questions seen longest ago once none are new', async () => {
+  const seen = new SeenStore(memStorage());
+  const api = QZ.quizzes.map(q => 'qz-' + q.id);
+  for (const id of api) seen.add(id);
+  for (const b of BANK_FR) seen.add(b.id);
+  const r = await getQuestions({ difficulty: 'easy', categories: ALL, count: 10, seen, fetchImpl: quizzFetch(), rng, lang: 'fr' });
+  assert.deepEqual(r.questions.map(q => q.id).sort(), api.slice(0, 10).sort());
+});
+
+test('a French room that has used every new question is not told the service is down', async () => {
+  const seen = new SeenStore(memStorage());
+  for (const q of QZ.quizzes) seen.add('qz-' + q.id);
+  const r = await getQuestions({ difficulty: 'easy', categories: ['history'], count: 10, seen, fetchImpl: quizzFetch(), rng, lang: 'fr' });
+  assert.equal(r.questions.length, 10);
+  assert.equal(r.offline, false);
+});
+
+test('a room is told when its question service is down, in either language', async () => {
+  const down = async () => { throw new TypeError('offline'); };
+  const upEn = async () => ({ ok: true, status: 200, json: async () => API });
+  for (const lang of ['en', 'fr']) {
+    const r = await getQuestions({ difficulty: 'easy', categories: ALL, count: 5, seen: new SeenStore(memStorage()), fetchImpl: down, rng, lang });
+    assert.equal(r.offline, true, lang);
+  }
+  const en = await getQuestions({ difficulty: 'easy', categories: ALL, count: 5, seen: new SeenStore(memStorage()), fetchImpl: upEn, rng });
+  assert.equal(en.offline, false);
+  const fr = await getQuestions({ difficulty: 'easy', categories: ALL, count: 5, seen: new SeenStore(memStorage()), fetchImpl: quizzFetch(), rng, lang: 'fr' });
+  assert.equal(fr.offline, false);
+});
+
+test('French game falls back to French built-ins, never English', async () => {
+  const r = await getQuestions({ difficulty: 'medium', categories: ALL, count: 10, seen: new SeenStore(memStorage()), fetchImpl: async () => { throw new TypeError('offline'); }, rng, lang: 'fr' });
+  assert.equal(r.source, 'bank');
+  assert.equal(r.questions.length, 10);
+  for (const q of r.questions) assert.ok(q.id.startsWith('bwfr-'), q.id);
+});
+
+test('French game treats a non-JSON answer as down', async () => {
+  const html = async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('Unexpected token <'); } });
+  const wrongShape = async () => ({ ok: true, status: 200, json: async () => ({ quizzes: 'nope' }) });
+  const array = async () => ({ ok: true, status: 200, json: async () => [QZ.quizzes[0]] });
+  for (const fetchImpl of [html, wrongShape, array]) {
+    const r = await getQuestions({ difficulty: 'easy', categories: ALL, count: 5, seen: new SeenStore(memStorage()), fetchImpl, rng, lang: 'fr' });
+    assert.equal(r.source, 'bank');
+    for (const q of r.questions) assert.ok(q.id.startsWith('bwfr-'), q.id);
+  }
+});
+
+test('English game is unchanged by the French branch', async () => {
+  const urls = [];
+  const fetchImpl = async url => { urls.push(url); return { ok: true, status: 200, json: async () => API }; };
+  const r = await getQuestions({ difficulty: 'easy', categories: ALL, count: 5, seen: new SeenStore(memStorage()), fetchImpl, rng });
+  assert.ok(urls[0].startsWith('https://the-trivia-api.com/'));
+  for (const q of r.questions) assert.ok(q.id.startsWith('tta-'), q.id);
+});
+
+test('French built-ins mirror the English ones', () => {
+  assert.equal(BANK_FR.length, BANK.length);
+  BANK_FR.forEach((q, i) => {
+    assert.equal(q.difficulty, BANK[i].difficulty, q.text);
+    assert.equal(q.cat, BANK[i].cat, q.text);
+    assert.notEqual(q.text, BANK[i].text);
+    assert.ok(q.text.endsWith('\u00a0?'), q.text);
+    assert.ok(q.id.startsWith('bwfr-'), q.id);
+    assert.equal(q.wrong.length, 3, q.text);
+    assert.equal(new Set([q.correct, ...q.wrong].map(a => a.toLowerCase())).size, 4, q.text);
+    assert.ok(q.fact.trim(), 'fact for ' + q.text);
+  });
+  assert.equal(new Set(BANK_FR.map(q => q.id)).size, BANK_FR.length);
+  assert.equal(new Set(BANK_FR.map(q => q.text)).size, BANK_FR.length);
 });

@@ -38,13 +38,16 @@ export function scoreAnswer({ correct, elapsedMs, durationMs, difficulty, streak
   return Math.round((500 + 500 * speed) * DIFFICULTY[difficulty].mult) + bonus;
 }
 
+// Languages a room can ask its questions in.
+export const QUESTION_LANGS = ['en', 'fr'];
+
 export function cleanName(name) {
   const s = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 16).trim();
   return s || 'Player';
 }
 
 export class Game {
-  constructor({ difficulty = 'medium', length = 10, categories = CATEGORIES.map(c => c.key), now = () => Date.now() } = {}) {
+  constructor({ difficulty = 'medium', length = 10, categories = CATEGORIES.map(c => c.key), lang = 'en', now = () => Date.now() } = {}) {
     this.now = now;
     this.players = new Map();
     this.colorIndex = 0;
@@ -54,12 +57,14 @@ export class Game {
     this.q = null;
     this.answers = new Map();
     this.lastReveal = null;
-    this.configure({ difficulty, length, categories }, true);
+    this.configure({ difficulty, length, categories, lang }, true);
   }
 
-  configure({ difficulty = this.difficulty, length = this.length, categories = this.categories }, force = false) {
+  configure({ difficulty = this.difficulty, length = this.length, categories = this.categories, lang = this.lang }, force = false) {
     if (!force && this.phase !== 'lobby' && this.phase !== 'final') throw new Error('Settings can only change between games');
     if (!DIFFICULTY[difficulty]) throw new Error('Unknown difficulty');
+    if (!QUESTION_LANGS.includes(lang)) throw new Error('Unknown language');
+    this.lang = lang;
     this.difficulty = difficulty;
     this.length = length;
     this.categories = [...categories];
@@ -172,6 +177,7 @@ export class Game {
       total: this.length,
       difficulty: this.difficulty,
       categories: this.categories,
+      lang: this.lang,
       players,
       answeredCount: inQ ? this.answers.size : 0,
       q: showQ && this.q ? {

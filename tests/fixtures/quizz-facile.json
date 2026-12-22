@@ -1,0 +1,785 @@
+{
+ "count": 60,
+ "quizzes": [
+  {
+   "id": "test-001",
+   "question": "Quel réalisateur a tourné « Les Dents de la mer » ?",
+   "answer": "Steven Spielberg",
+   "categoryId": "test-cat-tv_cinema",
+   "category": "tv_cinema",
+   "difficulty": "facile",
+   "badAnswers": [
+    "James Cameron",
+    "Ridley Scott",
+    "George Lucas"
+   ]
+  },
+  {
+   "id": "test-002",
+   "question": "Qui a écrit « Les Misérables » ?",
+   "answer": "Victor Hugo",
+   "categoryId": "test-cat-art_litterature",
+   "category": "art_litterature",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Émile Zola",
+    "Gustave Flaubert",
+    "Honoré de Balzac"
+   ]
+  },
+  {
+   "id": "test-003",
+   "question": "Combien de jours compte une année bissextile ?",
+   "answer": "366",
+   "categoryId": "test-cat-culture_generale",
+   "category": "culture_generale",
+   "difficulty": "facile",
+   "badAnswers": [
+    "365",
+    "364",
+    "360"
+   ]
+  },
+  {
+   "id": "test-004",
+   "question": "De quel pays la pizza est-elle originaire ?",
+   "answer": "Italie",
+   "categoryId": "test-cat-gastronomie",
+   "category": "gastronomie",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Grèce",
+    "Espagne",
+    "France"
+   ]
+  },
+  {
+   "id": "test-005",
+   "question": "Quelle est la capitale de l'Australie ?",
+   "answer": "Canberra",
+   "categoryId": "test-cat-geographie",
+   "category": "geographie",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Sydney",
+    "Melbourne",
+    "Perth"
+   ]
+  },
+  {
+   "id": "test-006",
+   "question": "En quelle année a eu lieu la prise de la Bastille ?",
+   "answer": "1789",
+   "categoryId": "test-cat-histoire",
+   "category": "histoire",
+   "difficulty": "facile",
+   "badAnswers": [
+    "1792",
+    "1815",
+    "1776"
+   ]
+  },
+  {
+   "id": "test-007",
+   "question": "Quel plombier moustachu est la mascotte de Nintendo ?",
+   "answer": "Mario",
+   "categoryId": "test-cat-jeux_videos",
+   "category": "jeux_videos",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Luigi",
+    "Wario",
+    "Link"
+   ]
+  },
+  {
+   "id": "test-008",
+   "question": "Combien de cordes a une guitare classique ?",
+   "answer": "Six",
+   "categoryId": "test-cat-musique",
+   "category": "musique",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Quatre",
+    "Cinq",
+    "Huit"
+   ]
+  },
+  {
+   "id": "test-009",
+   "question": "Quelle planète est la plus proche du Soleil ?",
+   "answer": "Mercure",
+   "categoryId": "test-cat-science",
+   "category": "science",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Vénus",
+    "Mars",
+    "La Terre"
+   ]
+  },
+  {
+   "id": "test-010",
+   "question": "Combien de joueurs une équipe de football aligne-t-elle sur le terrain ?",
+   "answer": "Onze",
+   "categoryId": "test-cat-sport",
+   "category": "sport",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Dix",
+    "Neuf",
+    "Douze"
+   ]
+  },
+  {
+   "id": "test-011",
+   "question": "Combien d'étoiles figurent sur le drapeau européen ?",
+   "answer": "Douze",
+   "categoryId": "test-cat-actu_politique",
+   "category": "actu_politique",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Quinze",
+    "Vingt-sept",
+    "Dix"
+   ]
+  },
+  {
+   "id": "test-012",
+   "question": "Comment s'appelle le shérif jouet de « Toy Story » ?",
+   "answer": "Woody",
+   "categoryId": "test-cat-tv_cinema",
+   "category": "tv_cinema",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Buzz",
+    "Rex",
+    "Zigzag"
+   ]
+  },
+  {
+   "id": "test-013",
+   "question": "Qui a peint « La Nuit étoilée » ?",
+   "answer": "Vincent van Gogh",
+   "categoryId": "test-cat-art_litterature",
+   "category": "art_litterature",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Claude Monet",
+    "Paul Cézanne",
+    "Edgar Degas"
+   ]
+  },
+  {
+   "id": "test-014",
+   "question": "Combien de côtés a un hexagone ?",
+   "answer": "Six",
+   "categoryId": "test-cat-culture_generale",
+   "category": "culture_generale",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Cinq",
+    "Huit",
+    "Sept"
+   ]
+  },
+  {
+   "id": "test-015",
+   "question": "Quel fromage met-on traditionnellement dans une tartiflette ?",
+   "answer": "Reblochon",
+   "categoryId": "test-cat-gastronomie",
+   "category": "gastronomie",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Comté",
+    "Camembert",
+    "Roquefort"
+   ]
+  },
+  {
+   "id": "test-016",
+   "question": "Quel est le plus long fleuve de France ?",
+   "answer": "La Loire",
+   "categoryId": "test-cat-geographie",
+   "category": "geographie",
+   "difficulty": "facile",
+   "badAnswers": [
+    "La Seine",
+    "Le Rhône",
+    "La Garonne"
+   ]
+  },
+  {
+   "id": "test-017",
+   "question": "Qui fut le premier président de la Ve République ?",
+   "answer": "Charles de Gaulle",
+   "categoryId": "test-cat-histoire",
+   "category": "histoire",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Georges Pompidou",
+    "Vincent Auriol",
+    "René Coty"
+   ]
+  },
+  {
+   "id": "test-018",
+   "question": "De quelle couleur est le hérisson Sonic ?",
+   "answer": "Bleu",
+   "categoryId": "test-cat-jeux_videos",
+   "category": "jeux_videos",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Rouge",
+    "Vert",
+    "Jaune"
+   ]
+  },
+  {
+   "id": "test-019",
+   "question": "Quel compositeur, devenu sourd, a écrit la Neuvième Symphonie ?",
+   "answer": "Ludwig van Beethoven",
+   "categoryId": "test-cat-musique",
+   "category": "musique",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Wolfgang Amadeus Mozart",
+    "Frédéric Chopin",
+    "Jean-Sébastien Bach"
+   ]
+  },
+  {
+   "id": "test-020",
+   "question": "Quelle est la formule chimique de l'eau ?",
+   "answer": "H2O",
+   "categoryId": "test-cat-science",
+   "category": "science",
+   "difficulty": "facile",
+   "badAnswers": [
+    "CO2",
+    "O2",
+    "NaCl"
+   ]
+  },
+  {
+   "id": "test-021",
+   "question": "Dans quel sport utilise-t-on un volant ?",
+   "answer": "Le badminton",
+   "categoryId": "test-cat-sport",
+   "category": "sport",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Le tennis",
+    "Le squash",
+    "Le ping-pong"
+   ]
+  },
+  {
+   "id": "test-022",
+   "question": "Dans quelle ville le Parlement européen tient-il ses sessions plénières ?",
+   "answer": "Strasbourg",
+   "categoryId": "test-cat-actu_politique",
+   "category": "actu_politique",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Bruxelles",
+    "Luxembourg",
+    "Genève"
+   ]
+  },
+  {
+   "id": "test-023",
+   "question": "Dans quelle ville se déroule la série « Friends » ?",
+   "answer": "New York",
+   "categoryId": "test-cat-tv_cinema",
+   "category": "tv_cinema",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Los Angeles",
+    "Chicago",
+    "Boston"
+   ]
+  },
+  {
+   "id": "test-024",
+   "question": "Quel personnage de Saint-Exupéry vient de l'astéroïde B 612 ?",
+   "answer": "Le Petit Prince",
+   "categoryId": "test-cat-art_litterature",
+   "category": "art_litterature",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Le Renard",
+    "L'Aviateur",
+    "Le Roi"
+   ]
+  },
+  {
+   "id": "test-025",
+   "question": "Quelle couleur obtient-on en mélangeant du bleu et du jaune ?",
+   "answer": "Vert",
+   "categoryId": "test-cat-culture_generale",
+   "category": "culture_generale",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Violet",
+    "Orange",
+    "Marron"
+   ]
+  },
+  {
+   "id": "test-026",
+   "question": "Quel fruit sert de base au guacamole ?",
+   "answer": "L'avocat",
+   "categoryId": "test-cat-gastronomie",
+   "category": "gastronomie",
+   "difficulty": "facile",
+   "badAnswers": [
+    "La mangue",
+    "Le citron",
+    "La tomate"
+   ]
+  },
+  {
+   "id": "test-027",
+   "question": "Sur quel continent se trouve l'Égypte ?",
+   "answer": "Afrique",
+   "categoryId": "test-cat-geographie",
+   "category": "geographie",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Asie",
+    "Europe",
+    "Océanie"
+   ]
+  },
+  {
+   "id": "test-028",
+   "question": "Quel empereur a été exilé sur l'île de Sainte-Hélène ?",
+   "answer": "Napoléon Ier",
+   "categoryId": "test-cat-histoire",
+   "category": "histoire",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Napoléon III",
+    "Charlemagne",
+    "Louis XVIII"
+   ]
+  },
+  {
+   "id": "test-029",
+   "question": "Que fait-on tomber dans « Tetris » ?",
+   "answer": "Des pièces géométriques",
+   "categoryId": "test-cat-jeux_videos",
+   "category": "jeux_videos",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Des fruits",
+    "Des billes",
+    "Des cartes"
+   ]
+  },
+  {
+   "id": "test-030",
+   "question": "Quelle chanteuse française a chanté « La Vie en rose » ?",
+   "answer": "Édith Piaf",
+   "categoryId": "test-cat-musique",
+   "category": "musique",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Dalida",
+    "Barbara",
+    "Juliette Gréco"
+   ]
+  },
+  {
+   "id": "test-031",
+   "question": "Combien d'os compte le squelette d'un adulte ?",
+   "answer": "206",
+   "categoryId": "test-cat-science",
+   "category": "science",
+   "difficulty": "facile",
+   "badAnswers": [
+    "180",
+    "250",
+    "212"
+   ]
+  },
+  {
+   "id": "test-032",
+   "question": "Tous les combien d'années ont lieu les Jeux olympiques d'été ?",
+   "answer": "Quatre ans",
+   "categoryId": "test-cat-sport",
+   "category": "sport",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Deux ans",
+    "Trois ans",
+    "Cinq ans"
+   ]
+  },
+  {
+   "id": "test-033",
+   "question": "Quelle est la devise de la République française ?",
+   "answer": "Liberté, Égalité, Fraternité",
+   "categoryId": "test-cat-actu_politique",
+   "category": "actu_politique",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Unité, Justice, Paix",
+    "Honneur et Patrie",
+    "Union et Progrès"
+   ]
+  },
+  {
+   "id": "test-034",
+   "question": "Quel acteur joue Jack dans « Titanic » ?",
+   "answer": "Leonardo DiCaprio",
+   "categoryId": "test-cat-tv_cinema",
+   "category": "tv_cinema",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Brad Pitt",
+    "Matt Damon",
+    "Johnny Depp"
+   ]
+  },
+  {
+   "id": "test-035",
+   "question": "Qui a écrit « Le Tour du monde en quatre-vingts jours » ?",
+   "answer": "Jules Verne",
+   "categoryId": "test-cat-art_litterature",
+   "category": "art_litterature",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Alexandre Dumas",
+    "Victor Hugo",
+    "H. G. Wells"
+   ]
+  },
+  {
+   "id": "test-036",
+   "question": "Combien de minutes y a-t-il dans une heure ?",
+   "answer": "60",
+   "categoryId": "test-cat-culture_generale",
+   "category": "culture_generale",
+   "difficulty": "facile",
+   "badAnswers": [
+    "100",
+    "30",
+    "90"
+   ]
+  },
+  {
+   "id": "test-037",
+   "question": "Quel légume est la base du gaspacho ?",
+   "answer": "La tomate",
+   "categoryId": "test-cat-gastronomie",
+   "category": "gastronomie",
+   "difficulty": "facile",
+   "badAnswers": [
+    "La carotte",
+    "Le poireau",
+    "La courgette"
+   ]
+  },
+  {
+   "id": "test-038",
+   "question": "Quel océan borde la côte ouest de la France ?",
+   "answer": "L'océan Atlantique",
+   "categoryId": "test-cat-geographie",
+   "category": "geographie",
+   "difficulty": "facile",
+   "badAnswers": [
+    "L'océan Indien",
+    "L'océan Pacifique",
+    "L'océan Arctique"
+   ]
+  },
+  {
+   "id": "test-039",
+   "question": "Quelle civilisation a construit les pyramides de Gizeh ?",
+   "answer": "Les Égyptiens",
+   "categoryId": "test-cat-histoire",
+   "category": "histoire",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Les Romains",
+    "Les Grecs",
+    "Les Mayas"
+   ]
+  },
+  {
+   "id": "test-040",
+   "question": "Quel jeu de construction en blocs a été créé par Markus Persson ?",
+   "answer": "Minecraft",
+   "categoryId": "test-cat-jeux_videos",
+   "category": "jeux_videos",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Roblox",
+    "Terraria",
+    "Fortnite"
+   ]
+  },
+  {
+   "id": "test-041",
+   "question": "Combien de touches compte un piano standard ?",
+   "answer": "88",
+   "categoryId": "test-cat-musique",
+   "category": "musique",
+   "difficulty": "facile",
+   "badAnswers": [
+    "76",
+    "92",
+    "64"
+   ]
+  },
+  {
+   "id": "test-042",
+   "question": "Quel gaz les plantes absorbent-elles pour la photosynthèse ?",
+   "answer": "Le dioxyde de carbone",
+   "categoryId": "test-cat-science",
+   "category": "science",
+   "difficulty": "facile",
+   "badAnswers": [
+    "L'oxygène",
+    "L'azote",
+    "L'hélium"
+   ]
+  },
+  {
+   "id": "test-043",
+   "question": "Quelle couleur de maillot porte le leader du Tour de France ?",
+   "answer": "Jaune",
+   "categoryId": "test-cat-sport",
+   "category": "sport",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Vert",
+    "Blanc",
+    "Rouge"
+   ]
+  },
+  {
+   "id": "test-044",
+   "question": "Combien d'années dure le mandat du président de la République française ?",
+   "answer": "Cinq ans",
+   "categoryId": "test-cat-actu_politique",
+   "category": "actu_politique",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Sept ans",
+    "Quatre ans",
+    "Six ans"
+   ]
+  },
+  {
+   "id": "test-045",
+   "question": "Quel petit robot nettoie la Terre dans un film Pixar de 2008 ?",
+   "answer": "WALL-E",
+   "categoryId": "test-cat-tv_cinema",
+   "category": "tv_cinema",
+   "difficulty": "facile",
+   "badAnswers": [
+    "R2-D2",
+    "Baymax",
+    "Robby"
+   ]
+  },
+  {
+   "id": "test-046",
+   "question": "Dans quel musée est exposée « La Joconde » ?",
+   "answer": "Le Louvre",
+   "categoryId": "test-cat-art_litterature",
+   "category": "art_litterature",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Le musée d'Orsay",
+    "Le Prado",
+    "Les Offices"
+   ]
+  },
+  {
+   "id": "test-047",
+   "question": "Quel animal est surnommé le roi de la jungle ?",
+   "answer": "Le lion",
+   "categoryId": "test-cat-culture_generale",
+   "category": "culture_generale",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Le tigre",
+    "L'éléphant",
+    "Le gorille"
+   ]
+  },
+  {
+   "id": "test-048",
+   "question": "Dans quel pays mange-t-on traditionnellement des sushis ?",
+   "answer": "Japon",
+   "categoryId": "test-cat-gastronomie",
+   "category": "gastronomie",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Chine",
+    "Corée du Sud",
+    "Thaïlande"
+   ]
+  },
+  {
+   "id": "test-049",
+   "question": "Quelle est la capitale du Canada ?",
+   "answer": "Ottawa",
+   "categoryId": "test-cat-geographie",
+   "category": "geographie",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Toronto",
+    "Montréal",
+    "Vancouver"
+   ]
+  },
+  {
+   "id": "test-050",
+   "question": "En quelle année le mur de Berlin est-il tombé ?",
+   "answer": "1989",
+   "categoryId": "test-cat-histoire",
+   "category": "histoire",
+   "difficulty": "facile",
+   "badAnswers": [
+    "1991",
+    "1985",
+    "1979"
+   ]
+  },
+  {
+   "id": "test-051",
+   "question": "Quelle princesse Mario cherche-t-il souvent à sauver ?",
+   "answer": "Peach",
+   "categoryId": "test-cat-jeux_videos",
+   "category": "jeux_videos",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Zelda",
+    "Daisy",
+    "Rosalina"
+   ]
+  },
+  {
+   "id": "test-052",
+   "question": "De quel pays vient le groupe ABBA ?",
+   "answer": "Suède",
+   "categoryId": "test-cat-musique",
+   "category": "musique",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Norvège",
+    "Danemark",
+    "Finlande"
+   ]
+  },
+  {
+   "id": "test-053",
+   "question": "À quelle température l'eau bout-elle au niveau de la mer ?",
+   "answer": "100 °C",
+   "categoryId": "test-cat-science",
+   "category": "science",
+   "difficulty": "facile",
+   "badAnswers": [
+    "90 °C",
+    "80 °C",
+    "120 °C"
+   ]
+  },
+  {
+   "id": "test-054",
+   "question": "Combien de points vaut un essai au rugby à XV ?",
+   "answer": "Cinq",
+   "categoryId": "test-cat-sport",
+   "category": "sport",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Trois",
+    "Quatre",
+    "Sept"
+   ]
+  },
+  {
+   "id": "test-055",
+   "question": "Dans quelle ville se trouve le siège de l'ONU ?",
+   "answer": "New York",
+   "categoryId": "test-cat-actu_politique",
+   "category": "actu_politique",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Genève",
+    "Paris",
+    "Washington"
+   ]
+  },
+  {
+   "id": "test-056",
+   "question": "Quel sculpteur a réalisé « Le Penseur » ?",
+   "answer": "Auguste Rodin",
+   "categoryId": "test-cat-art_litterature",
+   "category": "art_litterature",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Camille Claudel",
+    "Michel-Ange",
+    "Aristide Maillol"
+   ]
+  },
+  {
+   "id": "test-057",
+   "question": "Combien de pattes a une araignée ?",
+   "answer": "Huit",
+   "categoryId": "test-cat-culture_generale",
+   "category": "culture_generale",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Six",
+    "Dix",
+    "Quatre"
+   ]
+  },
+  {
+   "id": "test-058",
+   "question": "Quelle épice donne sa couleur jaune à la paella ?",
+   "answer": "Le safran",
+   "categoryId": "test-cat-gastronomie",
+   "category": "gastronomie",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Le curry",
+    "Le paprika",
+    "La cannelle"
+   ]
+  },
+  {
+   "id": "test-059",
+   "question": "Quelle chaîne de montagnes sépare la France de l'Espagne ?",
+   "answer": "Les Pyrénées",
+   "categoryId": "test-cat-geographie",
+   "category": "geographie",
+   "difficulty": "facile",
+   "badAnswers": [
+    "Les Alpes",
+    "Le Jura",
+    "Les Vosges"
+   ]
+  },
+  {
+   "id": "test-060",
+   "question": "Quelle assemblée siège au palais du Luxembourg, à Paris ?",
+   "answer": "Le Sénat",
+   "categoryId": "test-cat-actu_politique",
+   "category": "actu_politique",
+   "difficulty": "facile",
+   "badAnswers": [
+    "L'Assemblée nationale",
+    "Le Conseil d'État",
+    "La Cour des comptes"
+   ]
+  }
+ ]
+}

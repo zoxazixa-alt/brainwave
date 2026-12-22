@@ -5,13 +5,15 @@ import { mkdirSync } from 'node:fs';
 import { startServers, newPage } from './harness.mjs';
 
 const OUT = process.argv[2] || 'shots';
+// BW_SHOTS_LANG=fr: every page in French. BW_SHOTS_QUIZZ=down: French built-in questions (they have facts).
+const lang = { locale: process.env.BW_SHOTS_LANG === 'fr' ? 'fr-FR' : 'en-US', quizz: process.env.BW_SHOTS_QUIZZ || 'fixture' };
 mkdirSync(OUT, { recursive: true });
 const servers = await startServers();
 const browser = await chromium.launch();
 try {
-  const { page: hostP } = await newPage(browser, servers, { viewport: { width: 1280, height: 800 }, timing: { countdown: 600, reveal: 60000, board: 60000 } });
-  const { page: phone } = await newPage(browser, servers);
-  const { page: phone2 } = await newPage(browser, servers);
+  const { page: hostP } = await newPage(browser, servers, { ...lang, viewport: { width: 1280, height: 800 }, timing: { countdown: 600, reveal: 60000, board: 60000 } });
+  const { page: phone } = await newPage(browser, servers, lang);
+  const { page: phone2 } = await newPage(browser, servers, lang);
   await hostP.goto(servers.url);
   await hostP.screenshot({ path: `${OUT}/01-home-desktop.png` });
   await phone.goto(servers.url);

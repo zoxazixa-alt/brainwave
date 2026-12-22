@@ -252,3 +252,15 @@ test('public ids are stable, unique and map back to the key on the host', () => 
   assert.equal(g.keyOf(a.id), 'ka');
   assert.equal(g.keyOf('nope'), null);
 });
+
+test('a room remembers its question language', () => {
+  const g = new Game();
+  assert.equal(g.snapshotFor('nobody').lang, 'en');
+  g.configure({ lang: 'fr' });
+  assert.equal(g.lang, 'fr');
+  assert.equal(g.snapshotFor('nobody').lang, 'fr');
+  g.configure({ difficulty: 'hard' });
+  assert.equal(g.lang, 'fr');
+  assert.throws(() => g.configure({ lang: 'de' }), /Unknown language/);
+  assert.equal(new Game({ lang: 'fr' }).lang, 'fr');
+});

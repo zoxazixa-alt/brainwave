@@ -1,5 +1,6 @@
 // Brainwave app: screens, host flow and phone flow.
-import { Game, CATEGORIES, DIFFICULTY, makeCode, cleanName } from './game.js';
+import { Game, CATEGORIES, DIFFICULTY, QUESTION_LANGS, makeCode, cleanName } from './game.js';
+import { t, pickLang, ordinal, fmt, LANGS, LANG_NAMES } from './i18n.js';
 import { getQuestions, SeenStore } from './questions.js';
 import { hostRoom, joinRoom } from './net.js';
 import * as sound from './sound.js';
@@ -13,7 +14,7 @@ import * as sound from './sound.js';
   const TIMING = { countdown: 3000, reveal: 5500, board: 4500, ...(globalThis.BW_CONFIG?.timing || {}) };
   const ROW_H = 68;
   const ARC = 119.38;
-  const CAT_LABEL = Object.fromEntries(CATEGORIES.map(c => [c.key, c.label]));
+  const CAT_KEYS = new Set(CATEGORIES.map(c => c.key));
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const store = {
@@ -22,12 +23,23 @@ import * as sound from './sound.js';
     del(k) { try { localStorage.removeItem(k); } catch { /* ignore */ } },
   };
 
+  // Screen language: this phone's own choice, else the language the phone is set to.
+  // The room's question language is separate: a game setting the host picks.
+  let lang = LANGS.includes(store.get('bw-lang')) ? store.get('bw-lang') : pickLang(navigator.language);
+  const T = (key, vars) => t(lang, key, vars);
+  const ord = n => ordinal(lang, n);
+  const num = n => fmt(lang, n);
+  const catLabel = key => (CAT_KEYS.has(key) ? T('cat.' + key) : String(key || '').replace(/_/g, ' '));
+  const diffLabel = d => T('diff.' + d);
+  const SOURCES = { en: ['The Trivia API', 'https://the-trivia-api.com'], fr: ['QuizzAPI', 'https://quizzapi.jomoreschi.fr'] };
+
   let role = null;      // 'host' | 'player' | null
   let host = null;      // { game, net, settings, seen, questions, timer, token }
   let player = null;    // { code, key, name, net }
   let lastState = null; // last snapshot rendered
   let current = 'home';
-  const view = { rows: new Set(), coolTimer: 0, key: '', deadline: 0, duration: 1, picked: null, raf: 0, lastSecond: -1, countdown: 0, boardTimer: 0 };
+  // Text on screen is kept as keys too, so a language switch can redraw it.
+  const view = { notice: '', joinError: '', joining: false, closed: null, hostStatus: 'opening', toast: null, startLabel: 'start.ready', rows: new Set(), coolTimer: 0, key: '', deadline: 0, stateAt: 0, duration: 1, picked: null, raf: 0, lastSecond: -1, countdown: 0, boardTimer: 0 };
 
   // ---------- helpers ----------
   function show(id) {
@@ -47,20 +59,16 @@ import * as sound from './sound.js';
     a.style.background = p.color || 'var(--glass2)';
     return a;
   }
-  function ordinal(n) {
-    const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
-    return n + (s[(v - 20) % 10] || s[v] || s[0]);
-  }
-  const fmt = n => Number(n || 0).toLocaleString('en-US');
   let toastTimer = 0;
-  function toast(msg, { sticky = false } = {}) {
-    const t = $('toast');
-    t.textContent = msg;
-    t.hidden = false;
+  function toast(key, vars = {}, { sticky = false } = {}) {
+    const box = $('toast');
+    view.toast = { key, vars };
+    box.textContent = T(key, vars);
+    box.hidden = false;
     clearTimeout(toastTimer);
-    if (!sticky) toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
+    if (!sticky) toastTimer = setTimeout(() => { box.hidden = true; view.toast = null; }, 3200);
   }
-  function hideToast() { clearTimeout(toastTimer); $('toast').hidden = true; }
+  function hideToast() { clearTimeout(toastTimer); $('toast').hidden = true; view.toast = null; }
   function announce(msg) { $('announce').textContent = msg; }
   // Keep the screen on during a game. The browser drops the lock whenever the page is
   // hidden, so take it again each time the page comes back.
@@ -137,12 +145,28 @@ import * as sound from './sound.js';
     window.onbeforeunload = null;
     $('room-pill').hidden = true;
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-    $('home-notice').textContent = notice;
-    $('home-notice').hidden = !notice;
+    view.notice = notice;
+    view.closed = null;
+    renderNotice();
     view.key = '';
     view.rows.clear();
     current = '';
     show('home');
+  }
+
+  function renderNotice() {
+    $('home-notice').textContent = view.notice ? T(view.notice) : '';
+    $('home-notice').hidden = !view.notice;
+  }
+  function setJoinError(key) {
+    view.joinError = key;
+    $('join-error').textContent = key ? T(key) : '';
+  }
+  function renderClosed() {
+    if (!view.closed) return;
+    const lost = view.closed === 'lost';
+    $('closed-title').textContent = T(lost ? 'closed.lostTitle' : 'closed.endTitle');
+    $('closed-text').textContent = T(lost ? 'closed.lostText' : 'closed.endText');
   }
 
   function leaveCurrent() {
@@ -153,7 +177,7 @@ import * as sound from './sound.js';
   function showJoin(code = '') {
     $('join-code').value = code.toUpperCase();
     $('join-name').value = $('join-name').value || store.get('bw-name') || '';
-    $('join-error').textContent = '';
+    setJoinError('');
     current = '';
     show('join');
     (code ? $('join-name') : $('join-code')).focus({ preventScroll: true });
@@ -162,14 +186,15 @@ import * as sound from './sound.js';
   async function join(code, name) {
     const btn = $('btn-join-go');
     btn.disabled = true;
-    btn.textContent = 'Joining…';
-    $('join-error').textContent = '';
+    view.joining = true;
+    btn.textContent = T('join.going');
+    setJoinError('');
     const key = await seatKey();
     store.set('bw-name', name);
     try {
       const net = await joinRoom({
         code, key, name,
-        onState: s => { lastState = s; render(s, false); },
+        onState: s => { lastState = s; view.stateAt = performance.now(); render(s, false); },
         onClosed: reason => {
           const lost = reason === 'lost';
           if (!lost) tabStore.del('bw-session');
@@ -180,17 +205,18 @@ import * as sound from './sound.js';
           keepAwake(false);
           hideToast();
           $('room-pill').hidden = true;
-          $('closed-title').textContent = lost ? 'Lost connection to the game' : 'The host ended the game';
-          $('closed-text').textContent = lost ? 'Check your connection, then try rejoining. Your score is kept while the game is running.' : 'Thanks for playing!';
+          view.closed = lost ? 'lost' : 'end';
+          renderClosed();
+          renderFoot();
           $('btn-rejoin').hidden = !lost;
           $('btn-rejoin').dataset.code = code;
           $('btn-rejoin').dataset.name = name;
           current = '';
           show('closed');
         },
-        onKicked: () => { tabStore.del('bw-session'); goHome('The host removed you from that game.'); },
-        onReconnecting: () => toast('Connection dropped. Reconnecting…', { sticky: true }),
-        onReconnected: () => toast('Back in the game'),
+        onKicked: () => { tabStore.del('bw-session'); goHome('home.removed'); },
+        onReconnecting: () => toast('net.reconnecting', {}, { sticky: true }),
+        onReconnected: () => toast('net.back'),
       });
       role = 'player';
       player = { code, key, name: net.name, net };
@@ -202,15 +228,15 @@ import * as sound from './sound.js';
       if (!lastState) { current = ''; show('wait'); }
     } catch (err) {
       const m = String(err?.message || err);
-      $('join-error').textContent =
-        m === 'not-found' ? 'No game found with that code. Check the code and that the host\'s screen is still open.'
-          : m === 'full' ? 'That game is full.'
-              : m === 'removed' ? 'The host removed you from this game.'
-                : 'Couldn\'t reach the game. Check your connection and try again.';
+      setJoinError(m === 'not-found' ? 'join.err.notFound'
+        : m === 'full' ? 'join.err.full'
+          : m === 'removed' ? 'join.err.removed'
+            : 'join.err.offline');
       if (current !== 'join') showJoin(code);
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Join';
+      view.joining = false;
+      btn.textContent = T('join.go');
     }
   }
 
@@ -218,25 +244,29 @@ import * as sound from './sound.js';
   function defaultSettings() {
     let saved = {};
     try { saved = JSON.parse(store.get('bw-settings') || '{}'); } catch { /* ignore */ }
-    const cats = Array.isArray(saved.categories) ? saved.categories.filter(c => CAT_LABEL[c]) : [];
+    const cats = Array.isArray(saved.categories) ? saved.categories.filter(c => CAT_KEYS.has(c)) : [];
     return {
       difficulty: DIFFICULTY[saved.difficulty] ? saved.difficulty : 'medium',
       length: [10, 15, 20].includes(saved.length) ? saved.length : 10,
       categories: cats.length ? cats : CATEGORIES.map(c => c.key),
       plays: saved.plays !== false,
+      // Question language: the host's last choice, else the language of their screen.
+      qlang: QUESTION_LANGS.includes(saved.qlang) ? saved.qlang : lang,
     };
   }
+  const gameSettings = st => ({ difficulty: st.difficulty, length: st.length, categories: st.categories, lang: st.qlang });
 
   async function startHosting() {
     role = 'host';
     const settings = defaultSettings();
-    host = { settings, game: new Game(settings), net: null, seen: new SeenStore(), questions: null, timer: 0, token: 0, removed: new Set() };
+    host = { settings, game: new Game(gameSettings(settings)), net: null, seen: new SeenStore(), questions: null, timer: 0, token: 0, removed: new Set() };
     $('host-name').value = store.get('bw-name') || '';
     if (settings.plays) host.game.addPlayer(HOST_KEY, hostName());
     $('room-code').textContent = '····';
     $('qr').replaceChildren();
     $('invite-url').textContent = '';
-    $('host-status').textContent = 'Opening your room…';
+    view.hostStatus = 'opening';
+    renderHostStatus();
     current = '';
     renderLocal();
     try {
@@ -250,14 +280,14 @@ import * as sound from './sound.js';
           if (!g.hasPlayer(key) && g.players.size >= MAX_PLAYERS) return { t: 'reject', reason: 'full' };
           const isNew = !g.hasPlayer(key);
           const p = g.addPlayer(key, name);
-          if (isNew) { sound.play('join'); announce(p.name + ' joined'); }
+          if (isNew) { sound.play('join'); announce(T('host.joined', { name: p.name })); }
           return { t: 'welcome', key, name: p.name, color: p.color };
         },
         onJoined: () => broadcast(),
         onAnswer: (key, choice, qi) => handleAnswer(key, choice, qi),
         onSignal: ok => {
-          if (ok) toast('Game server reconnected');
-          else toast('Lost the game server. Players already in can keep playing; new players can join once it\'s back.', { sticky: true });
+          if (ok) toast('host.signalOk');
+          else toast('host.signalLost', {}, { sticky: true });
         },
         onLeave: key => {
           mine.game.setConnected(key, false);
@@ -265,22 +295,28 @@ import * as sound from './sound.js';
           if (mine.game.phase === 'question' && mine.game.allAnswered()) later(doReveal, 600);
         },
         onBack: key => { mine.game.setConnected(key, true); broadcast(); },
-        onError: err => { if (err?.type !== 'peer-unavailable') toast('Connection hiccup. Players can keep playing.'); },
+        onError: err => { if (err?.type !== 'peer-unavailable') toast('host.hiccup'); },
       });
       if (host !== mine) { net.close(); return; }
       host.net = net;
       showInvite(net.code);
       renderLocal();
-      window.onbeforeunload = () => (host && host.game.players.size > (host.settings.plays ? 1 : 0) ? 'Leaving will end the game for everyone.' : undefined);
+      window.onbeforeunload = () => (host && host.game.players.size > (host.settings.plays ? 1 : 0) ? T('host.leaveWarn') : undefined);
       keepAwake(true);
     } catch {
-      $('host-status').replaceChildren(el('span', '', 'Couldn\'t open a room. Check your connection. '));
-      const retry = el('button', 'btn ghost', 'Try again');
-      retry.type = 'button';
-      retry.style.marginTop = '10px';
-      retry.addEventListener('click', startHosting);
-      $('host-status').append(retry);
+      view.hostStatus = 'fail';
+      renderHostStatus();
     }
+  }
+
+  function renderHostStatus() {
+    const box = $('host-status');
+    if (view.hostStatus !== 'fail') { box.textContent = T(view.hostStatus === 'ready' ? 'lobby.ready' : 'lobby.opening'); return; }
+    const retry = el('button', 'btn ghost', T('lobby.retry'));
+    retry.type = 'button';
+    retry.style.marginTop = '10px';
+    retry.addEventListener('click', startHosting);
+    box.replaceChildren(el('span', '', T('lobby.openFail') + ' '), retry);
   }
 
   function inviteUrl(code) { return location.origin + location.pathname + '#' + code; }
@@ -289,7 +325,8 @@ import * as sound from './sound.js';
     const url = inviteUrl(code);
     $('room-code').textContent = code;
     $('invite-url').textContent = url.replace(/^https?:\/\//, '');
-    $('host-status').textContent = 'Friends open the link or scan the code to join.';
+    view.hostStatus = 'ready';
+    renderHostStatus();
     $('room-pill').textContent = code;
     $('room-pill').hidden = false;
     if (globalThis.qrcode) {
@@ -300,14 +337,14 @@ import * as sound from './sound.js';
     }
   }
 
-  function hostName() { return cleanName($('host-name').value || store.get('bw-name') || 'Host'); }
+  function hostName() { return cleanName($('host-name').value || store.get('bw-name') || T('host.defaultName')); }
 
   function saveSettings() { store.set('bw-settings', JSON.stringify(host.settings)); }
 
   function applySettings() {
     const g = host.game;
     if (g.phase !== 'lobby' && g.phase !== 'final') return;
-    g.configure(host.settings);
+    g.configure(gameSettings(host.settings));
     saveSettings();
     broadcast();
   }
@@ -326,6 +363,7 @@ import * as sound from './sound.js';
     if (!host) return;
     const s = host.game.snapshotFor(HOST_KEY);
     lastState = s;
+    view.stateAt = performance.now();
     render(s, true);
   }
 
@@ -340,17 +378,17 @@ import * as sound from './sound.js';
   async function startGame() {
     const g = host.game;
     if (g.phase === 'final') g.resetForReplay();
-    g.configure(host.settings);
+    g.configure(gameSettings(host.settings));
     const token = ++host.token;
     g.prepare();
     broadcast();
     const began = Date.now();
-    const { questions, source } = await getQuestions({
-      difficulty: g.difficulty, categories: g.categories, count: g.length, seen: host.seen,
+    const { questions, offline } = await getQuestions({
+      difficulty: g.difficulty, categories: g.categories, count: g.length, seen: host.seen, lang: g.lang,
     });
     if (!host || token !== host.token) return;
     const wait = Math.max(0, TIMING.countdown - (Date.now() - began));
-    if (source === 'bank') toast('The question service is busy, so this round uses built-in questions.');
+    if (offline) toast('host.bankToast');
     host.questions = questions;
     later(nextQuestion, wait);
   }
@@ -418,6 +456,22 @@ import * as sound from './sound.js';
       case 'leaderboard': show('board'); renderBoard(s, isHost, entering); break;
       case 'final': show('final'); renderFinal(s, isHost, entering); break;
     }
+    renderFoot();
+  }
+
+  // The footer credits the question source(s) for the room's language, or both before a room.
+  function renderFoot() {
+    const room = role === 'host' ? host?.settings.qlang : role === 'player' ? lastState?.lang : null;
+    const link = l => Object.assign(el('a', '', SOURCES[l][0]), { href: SOURCES[l][1], target: '_blank', rel: 'noopener' });
+    const parts = [T('foot.from') + ' '];
+    if (room) {
+      parts.push(link(room));
+      if (room !== lang) parts.push(' ' + T('foot.' + room));
+      parts.push(' ' + T('foot.backupOne'));
+    } else {
+      parts.push(link('en'), ` ${T('foot.and')} `, link('fr'), ` ${T('foot.fr')} ${T('foot.backupAll')}`);
+    }
+    $('foot').replaceChildren(...parts);
   }
 
   function playerRow(p, s, { kick = false } = {}) {
@@ -425,13 +479,13 @@ import * as sound from './sound.js';
     view.rows.add(p.id);
     li.dataset.id = p.id;
     li.append(avatar(p), el('span', 'nm', p.name));
-    if (p.id === s.you.id) li.append(el('span', 'you-tag', 'You'));
-    if (!p.connected) li.append(el('span', 'hint', 'away'));
+    if (p.id === s.you.id) li.append(el('span', 'you-tag', T('lobby.you')));
+    if (!p.connected) li.append(el('span', 'hint', T('lobby.away')));
     const key = kick ? host.game.keyOf(p.id) : null;
     if (key && key !== HOST_KEY) {
       const x = el('button', 'x', '✕');
       x.type = 'button';
-      x.setAttribute('aria-label', 'Remove ' + p.name);
+      x.setAttribute('aria-label', T('lobby.remove', { name: p.name }));
       x.addEventListener('click', () => {
         host.removed.add(key); // they stay out for the rest of this room
         host.net?.kick(key);
@@ -447,7 +501,11 @@ import * as sound from './sound.js';
     const st = host.settings;
     for (const b of $('seg-difficulty').children) b.setAttribute('aria-checked', String(b.dataset.v === st.difficulty));
     for (const b of $('seg-length').children) b.setAttribute('aria-checked', String(Number(b.dataset.v) === st.length));
-    for (const b of $('cat-chips').children) b.setAttribute('aria-pressed', String(st.categories.includes(b.dataset.v)));
+    for (const b of $('seg-qlang').children) b.setAttribute('aria-checked', String(b.dataset.v === st.qlang));
+    for (const b of $('cat-chips').children) {
+      b.textContent = catLabel(b.dataset.v);
+      b.setAttribute('aria-pressed', String(st.categories.includes(b.dataset.v)));
+    }
     $('host-plays').checked = st.plays;
     $('host-name').hidden = !st.plays;
     $('lobby-players').replaceChildren(...s.players.map(p => playerRow(p, s, { kick: true })));
@@ -456,22 +514,24 @@ import * as sound from './sound.js';
     $('lobby-empty').hidden = others.length > 0;
     const ready = s.players.some(p => p.connected) && host.net;
     $('btn-start').disabled = !ready;
-    $('btn-start').textContent = others.length ? 'Start game' : (st.plays ? 'Start solo' : 'Start game');
+    $('btn-start').textContent = T(others.length || !st.plays ? 'lobby.start' : 'lobby.startSolo');
   }
 
   function renderWait(s) {
     const me = s.players.find(p => p.id === s.you.id) || { name: player?.name || '?', color: '' };
     $('wait-avatar').replaceWith(Object.assign(avatar(me, 'xl'), { id: 'wait-avatar' }));
-    $('wait-title').textContent = `You're in, ${me.name}!`;
-    $('wait-text').textContent = `Waiting for the host to start · ${DIFFICULTY[s.difficulty].label} · ${s.total} questions`;
+    $('wait-title').textContent = T('wait.title', { name: me.name });
+    $('wait-text').textContent = T('wait.text', { difficulty: diffLabel(s.difficulty), n: s.total });
+    $('wait-qlang').textContent = T('wait.qlang.' + (s.lang || 'en'));
     $('wait-players').replaceChildren(...s.players.map(p => playerRow(p, s)));
   }
 
   function renderStarting(s, entering) {
-    $('start-meta').textContent = `${DIFFICULTY[s.difficulty].label} · ${s.total} questions`;
-    if (!entering) return;
+    $('start-meta').textContent = T('start.meta', { difficulty: diffLabel(s.difficulty), n: s.total });
+    if (!entering) { $('start-label').textContent = T(view.startLabel); return; }
     let n = 3;
-    $('start-label').textContent = 'Get ready';
+    view.startLabel = 'start.ready';
+    $('start-label').textContent = T(view.startLabel);
     $('start-num').textContent = String(n);
     sound.play('count');
     clearInterval(view.countdown);
@@ -480,7 +540,8 @@ import * as sound from './sound.js';
       if (n > 0) { $('start-num').textContent = String(n); sound.play('count'); return; }
       clearInterval(view.countdown);
       $('start-num').textContent = '…';
-      $('start-label').textContent = 'Loading questions';
+      view.startLabel = 'start.loading';
+      $('start-label').textContent = T(view.startLabel);
     }, 1000);
   }
 
@@ -492,18 +553,23 @@ import * as sound from './sound.js';
     if (entering && inQ) {
       view.picked = null;
       view.duration = q.durationMs;
-      view.deadline = performance.now() + q.remainingMs;
+      view.deadline = view.stateAt + q.remainingMs;
       view.lastSecond = -1;
       sound.play('go');
-      announce(`Question ${s.index}: ${q.text}`);
+      announce(T('play.announceQ', { index: s.index, text: q.text }));
       startRing();
     } else if (inQ) {
-      const d = performance.now() + q.remainingMs;
+      // remainingMs was true when the snapshot arrived; a redraw (a tap, a language switch) reuses it.
+      const d = view.stateAt + q.remainingMs;
       if (Math.abs(d - view.deadline) > 1000) view.deadline = d;
     }
     $('q-num').textContent = `${s.index} / ${s.total}`;
-    $('q-cat').textContent = CAT_LABEL[q.cat] || String(q.cat || '').replace(/_/g, ' ');
+    $('q-cat').textContent = catLabel(q.cat);
     $('q-text').textContent = q.text;
+    // Question content is in the room's language, which can differ from this screen's.
+    const qlang = s.lang || 'en';
+    $('q-text').lang = qlang;
+    $('fact').lang = qlang;
     const picked = s.you.choice ?? view.picked;
     tiles.classList.toggle('locked', inQ && picked != null);
     tiles.classList.toggle('revealed', !inQ);
@@ -512,7 +578,8 @@ import * as sound from './sound.js';
     for (const t of tiles.children) {
       const i = Number(t.dataset.i);
       t.querySelector('span').textContent = q.choices[i];
-      t.setAttribute('aria-label', `${'ABCD'[i]}: ${q.choices[i]}` + (counts ? `, picked by ${counts[i]}` : ''));
+      t.querySelector('span').lang = qlang;
+      t.setAttribute('aria-label', T(counts ? 'play.tileCount' : 'play.tile', { letter: 'ABCD'[i], text: q.choices[i], count: counts?.[i] }));
       t.querySelector('.share').style.width = (given ? (100 * counts[i] / given).toFixed(1) : '0') + '%';
       t.classList.toggle('picked', picked === i);
       t.classList.toggle('right', !inQ && s.reveal?.answer === i);
@@ -521,9 +588,9 @@ import * as sound from './sound.js';
     }
     $('host-ctl').hidden = !isHost;
     const live = s.players.filter(p => p.connected).length;
-    $('answered').textContent = inQ ? `${s.answeredCount} of ${live} answered` : '';
-    $('btn-next').textContent = inQ ? 'Reveal now' : 'Leaderboard';
-    $('play-status').textContent = !inQ ? '' : !playing ? 'Waiting for answers…' : picked != null ? 'Locked in. Waiting for the others…' : 'Tap your answer';
+    $('answered').textContent = inQ ? T('play.answered', { count: s.answeredCount, total: live }) : '';
+    $('btn-next').textContent = T(inQ ? 'play.revealNow' : 'play.toBoard');
+    $('play-status').textContent = !inQ ? '' : T(!playing ? 'play.waitingAnswers' : picked != null ? 'play.locked' : 'play.tap');
     $('reveal').hidden = inQ;
     if (inQ) return;
     if (entering) { $('ring-num').textContent = '0'; $('ring-arc').style.strokeDashoffset = String(ARC); }
@@ -531,19 +598,21 @@ import * as sound from './sound.js';
     const box = $('result');
     if (r) {
       box.className = 'result ' + (r.correct ? 'good' : 'bad');
-      $('res-title').textContent = r.correct ? 'Correct!' : r.choice == null ? 'Time\'s up!' : 'Not quite';
-      $('res-points').textContent = '+' + fmt(r.points);
+      $('res-title').textContent = T(r.correct ? 'reveal.correct' : r.choice == null ? 'reveal.timeUp' : 'reveal.wrong');
+      $('res-points').textContent = '+' + num(r.points);
+      $('res-points').lang = lang;
       const parts = [];
-      if (r.correct && r.streak >= 2) parts.push(`Streak ×${r.streak}`);
-      if (s.you.rank) parts.push(`You're ${ordinal(s.you.rank)} of ${s.players.length}`);
+      if (r.correct && r.streak >= 2) parts.push(T('reveal.streak', { n: r.streak }));
+      if (s.you.rank) parts.push(T('reveal.rank', { rank: ord(s.you.rank), total: s.players.length }));
       $('res-meta').textContent = parts.join(' · ');
-      if (entering) { sound.play(r.correct ? 'correct' : 'wrong'); announce(r.correct ? 'Correct' : 'Wrong answer'); }
+      if (entering) { sound.play(r.correct ? 'correct' : 'wrong'); announce(T(r.correct ? 'reveal.sayCorrect' : 'reveal.sayWrong')); }
     } else {
       const got = s.reveal.counts[s.reveal.answer];
       box.className = 'result';
-      $('res-title').textContent = 'The answer';
+      $('res-title').textContent = T('reveal.answer');
       $('res-points').textContent = q.choices[s.reveal.answer];
-      $('res-meta').textContent = `${got} of ${s.players.length} got it right`;
+      $('res-points').lang = qlang;
+      $('res-meta').textContent = T('reveal.gotIt', { count: got, total: s.players.length });
       if (entering) sound.play('reveal');
     }
     $('fact').textContent = s.reveal.fact || '';
@@ -571,16 +640,16 @@ import * as sound from './sound.js';
   function rankRow(p, s, { delta = true } = {}) {
     const li = el('li', p.id === s.you.id ? 'me' : '');
     li.dataset.id = p.id;
-    const sc = el('span', 'sc', fmt(p.score));
+    const sc = el('span', 'sc', num(p.score));
     li.append(el('span', 'rk', String(p.rank)), avatar(p), el('span', 'nm', p.name));
-    if (delta) li.append(el('span', 'delta' + (p.last ? '' : ' zero'), p.last ? '+' + fmt(p.last) : '+0'));
+    if (delta) li.append(el('span', 'delta' + (p.last ? '' : ' zero'), p.last ? '+' + num(p.last) : '+0'));
     li.append(sc);
     return { li, sc };
   }
 
   function renderBoard(s, isHost, entering) {
-    $('board-title').textContent = s.you.rank ? `You're ${ordinal(s.you.rank)}` : 'Leaderboard';
-    $('board-sub').textContent = `After question ${s.index} of ${s.total}`;
+    $('board-title').textContent = s.you.rank ? T('board.you', { rank: ord(s.you.rank) }) : T('board.title');
+    $('board-sub').textContent = T('board.after', { index: s.index, total: s.total });
     const list = $('ranks');
     const before = [...s.players].sort((a, b) => (b.score - b.last) - (a.score - a.last));
     const rows = s.players.map(p => ({ p, ...rankRow(p, s) }));
@@ -591,7 +660,7 @@ import * as sound from './sound.js';
       r.li.style.top = ((entering && !reduceMotion ? from : i) * ROW_H) + 'px';
     });
     if (entering && !reduceMotion) {
-      rows.forEach(r => { r.sc.textContent = fmt(r.p.score - r.p.last); });
+      rows.forEach(r => { r.sc.textContent = num(r.p.score - r.p.last); });
       requestAnimationFrame(() => requestAnimationFrame(() => {
         rows.forEach((r, i) => { r.li.style.top = (i * ROW_H) + 'px'; });
         countUp(rows);
@@ -600,7 +669,7 @@ import * as sound from './sound.js';
     $('btn-board-next').hidden = !isHost;
     if (entering) {
       let left = Math.round(TIMING.board / 1000);
-      const say = () => { $('board-next').textContent = left > 0 ? `Next question in ${left}…` : 'Here it comes…'; };
+      const say = () => { $('board-next').textContent = left > 0 ? T('board.nextIn', { n: left }) : T('board.here'); };
       say();
       clearInterval(view.boardTimer);
       view.boardTimer = setInterval(() => { left--; say(); if (left <= 0) clearInterval(view.boardTimer); }, 1000);
@@ -612,7 +681,7 @@ import * as sound from './sound.js';
     const step = now => {
       const k = Math.min(1, (now - t0) / 900);
       const e = 1 - (1 - k) ** 3;
-      for (const r of rows) r.sc.textContent = fmt(Math.round(r.p.score - r.p.last + r.p.last * e));
+      for (const r of rows) r.sc.textContent = num(Math.round(r.p.score - r.p.last + r.p.last * e));
       if (k < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
@@ -624,12 +693,12 @@ import * as sound from './sound.js';
     $('podium').replaceChildren(...order.map(([p, cls]) => {
       const d = el('div', 'pod ' + cls + (p ? '' : ' empty'));
       if (!p) return d;
-      d.append(avatar(p), el('div', 'nm', p.name), el('div', 'sc', fmt(p.score) + ' pts'), el('div', 'block', String(p.rank)));
+      d.append(avatar(p), el('div', 'nm', p.name), el('div', 'sc', T('final.pts', { n: num(p.score) })), el('div', 'block', String(p.rank)));
       return d;
     }));
     $('final-ranks').replaceChildren(...s.players.map(p => rankRow(p, s, { delta: false }).li));
-    $('final-title').textContent = !s.you.rank ? 'Final scores'
-      : s.you.rank === 1 ? 'You win!' : `You finished ${ordinal(s.you.rank)}`;
+    $('final-title').textContent = !s.you.rank ? T('final.title')
+      : s.you.rank === 1 ? T('final.win') : T('final.place', { rank: ord(s.you.rank) });
     $('final-host').hidden = !isHost;
     $('final-wait').hidden = isHost;
     if (entering) { sound.play('win'); confetti(); }
@@ -668,7 +737,7 @@ import * as sound from './sound.js';
   // ---------- events ----------
   function buildChips() {
     $('cat-chips').replaceChildren(...CATEGORIES.map(c => {
-      const b = el('button', '', c.label);
+      const b = el('button', '', catLabel(c.key));
       b.type = 'button';
       b.dataset.v = c.key;
       return b;
@@ -679,15 +748,14 @@ import * as sound from './sound.js';
     document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
     document.addEventListener('keydown', () => sound.unlock(), { capture: true });
 
-    $('btn-mute').setAttribute('aria-pressed', String(sound.isMuted()));
     $('btn-mute').addEventListener('click', () => {
       sound.setMuted(!sound.isMuted());
-      $('btn-mute').setAttribute('aria-pressed', String(sound.isMuted()));
-      $('btn-mute').setAttribute('aria-label', sound.isMuted() ? 'Unmute sounds' : 'Mute sounds');
+      renderMute();
     });
+    $('btn-lang').addEventListener('click', () => setLang(lang === 'fr' ? 'en' : 'fr'));
 
     $('btn-home').addEventListener('click', () => {
-      if (role && !confirm(role === 'host' ? 'End this game for everyone?' : 'Leave this game?')) return;
+      if (role && !confirm(T(role === 'host' ? 'confirm.endHost' : 'confirm.leave'))) return;
       leaveCurrent();
       goHome();
     });
@@ -708,14 +776,18 @@ import * as sound from './sound.js';
       e.preventDefault();
       const code = $('join-code').value.trim().toUpperCase();
       const name = $('join-name').value.trim();
-      if (!/^[A-Z]{4}$/.test(code)) { $('join-error').textContent = 'Room codes are 4 letters.'; $('join-code').focus(); return; }
-      if (!name) { $('join-error').textContent = 'Pick a name so others know who you are.'; $('join-name').focus(); return; }
+      if (!/^[A-Z]{4}$/.test(code)) { setJoinError('join.err.code'); $('join-code').focus(); return; }
+      if (!name) { setJoinError('join.err.name'); $('join-name').focus(); return; }
       join(code, cleanName(name));
     });
 
     $('seg-difficulty').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       host.settings.difficulty = b.dataset.v; applySettings();
+    });
+    $('seg-qlang').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      host.settings.qlang = b.dataset.v; applySettings();
     });
     $('seg-length').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -724,7 +796,7 @@ import * as sound from './sound.js';
     $('cat-chips').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       const cats = new Set(host.settings.categories);
-      if (cats.has(b.dataset.v)) { if (cats.size === 1) { toast('Keep at least one category.'); return; } cats.delete(b.dataset.v); }
+      if (cats.has(b.dataset.v)) { if (cats.size === 1) { toast('lobby.keepCat'); return; } cats.delete(b.dataset.v); }
       else cats.add(b.dataset.v);
       host.settings.categories = CATEGORIES.map(c => c.key).filter(k => cats.has(k));
       applySettings();
@@ -742,8 +814,8 @@ import * as sound from './sound.js';
     });
     $('btn-copy').addEventListener('click', async () => {
       if (!host?.net) return;
-      try { await navigator.clipboard.writeText(inviteUrl(host.net.code)); toast('Invite link copied'); }
-      catch { toast('Copy failed. Share the code instead: ' + host.net.code); }
+      try { await navigator.clipboard.writeText(inviteUrl(host.net.code)); toast('lobby.copied'); }
+      catch { toast('lobby.copyFail', { code: host.net.code }); }
     });
     $('btn-start').addEventListener('click', () => { if (host?.net) startGame(); });
     $('btn-next').addEventListener('click', hostNext);
@@ -778,8 +850,52 @@ import * as sound from './sound.js';
     }
   }
 
+  function renderMute() {
+    const muted = sound.isMuted();
+    $('btn-mute').setAttribute('aria-pressed', String(muted));
+    $('btn-mute').setAttribute('aria-label', T(muted ? 'nav.unmute' : 'nav.mute'));
+  }
+
+  // Put every piece of text on the page into the screen language, then redraw the current
+  // screen from the last game state (answers, timers and the room are untouched).
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.title = T('meta.title');
+    for (const node of document.querySelectorAll('[data-i18n]')) {
+      const lines = T(node.dataset.i18n).split('\n');
+      node.replaceChildren(...lines.flatMap((line, i) => (i ? [el('br'), line] : [line])));
+    }
+    for (const node of document.querySelectorAll('[data-i18n-attr]')) {
+      for (const pair of node.dataset.i18nAttr.split(';')) {
+        const [attr, key] = pair.split(':');
+        node.setAttribute(attr, T(key));
+      }
+    }
+    const other = lang === 'fr' ? 'en' : 'fr';
+    const btn = $('btn-lang');
+    btn.textContent = other.toUpperCase();
+    btn.lang = other;
+    btn.setAttribute('aria-label', LANG_NAMES[other]);
+    renderMute();
+    renderNotice();
+    if (view.joinError) $('join-error').textContent = T(view.joinError);
+    $('btn-join-go').textContent = T(view.joining ? 'join.going' : 'join.go');
+    renderClosed();
+    if (view.toast && !$('toast').hidden) $('toast').textContent = T(view.toast.key, view.toast.vars);
+    for (const b of $('cat-chips').children) b.textContent = catLabel(b.dataset.v);
+    if (role === 'host') { renderHostStatus(); renderLocal(); }
+    else if (role === 'player' && lastState) render(lastState, false);
+    renderFoot();
+  }
+  function setLang(next) {
+    lang = next;
+    store.set('bw-lang', next);
+    applyLang();
+  }
+
   buildChips();
   bind();
+  applyLang();
   current = 'home';
   route();
 }
