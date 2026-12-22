@@ -5,7 +5,7 @@
 
 const PREFIX = 'brainwave-v1-';
 const NET = {
-  joinTimeoutMs: 8000,   // how long one connection attempt may take
+  joinTimeoutMs: 15000,  // one connection attempt: "no such room" takes ~5-6 s to come back, a relay adds a few
   openTimeoutMs: 12000,  // how long registering with the signalling server may take
   pingMs: 2500,          // heartbeat interval, both directions
   silentMs: 8000,        // no message for this long means the link is dead
@@ -179,7 +179,9 @@ export async function joinRoom({ code, key, name, onState, onClosed, onKicked, o
         peer.off('error', onPeerError);
         if (err) { try { c.close(); } catch { /* already closed */ } reject(err); } else resolve(value);
       };
-      const timer = setTimeout(() => finish(new Error('not-found')), NET.joinTimeoutMs);
+      // The signalling server answers "peer-unavailable" at once when no room has this code. A room
+      // that exists but never opens a link (a router blocking it, no relay) is a different failure.
+      const timer = setTimeout(() => finish(new Error('no-link')), NET.joinTimeoutMs);
       const onPeerError = err => { if (err?.type === 'peer-unavailable') finish(new Error('not-found')); };
       peer.on('error', onPeerError);
       c.on('open', () => safeSend(c, { t: 'hello', key, name }));
@@ -193,7 +195,7 @@ export async function joinRoom({ code, key, name, onState, onClosed, onKicked, o
         else if (msg.t === 'bye') { end(); onClosed?.('bye'); }
         else if (msg.t === 'kicked') { kicked = true; onKicked?.(); }
       });
-      c.on('close', () => { if (settled && c === conn) dropped(); else finish(new Error('not-found')); });
+      c.on('close', () => { if (settled && c === conn) dropped(); else finish(new Error('no-link')); });
     });
   }
 

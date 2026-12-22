@@ -91,6 +91,26 @@ try {
     log('a mistyped code did not break the later, real session (20 s idle, then answered)');
   });
 
+  // The room exists, but this phone can't open a link to it (a router that blocks it, no relay):
+  // it must say so, not claim the code is wrong.
+  await scenario('a phone that finds the room but cannot connect is told so', async () => {
+    const { code } = await openRoom(browser, servers);
+    const { page: dee } = await newPage(browser, servers, { timing: slow, net: { joinTimeoutMs: 3000 } });
+    dee.on('pageerror', e => errors.push(e.message));
+    await dee.addInitScript(() => {
+      const RTC = window.RTCPeerConnection;
+      window.RTCPeerConnection = class extends RTC { constructor(cfg = {}) { super({ ...cfg, iceServers: [], iceTransportPolicy: 'relay' }); } };
+    });
+    await dee.goto(servers.url + '#' + code);
+    await dee.fill('#join-name', 'Dee');
+    await dee.click('#btn-join-go');
+    await dee.waitForFunction(() => document.getElementById('join-error').textContent.length > 0, null, { timeout: 12000 });
+    const msg = await dee.textContent('#join-error');
+    assert.doesNotMatch(msg, /No game found/, msg);
+    assert.match(msg, /couldn't connect to the host's screen/i, msg);
+    log('a phone that could not open a link to an existing room was told it could not connect: ' + JSON.stringify(msg));
+  });
+
   await scenario('answer tapped while the link is down', async () => {
     const { host, code } = await openRoom(browser, servers);
     const dee = await joinAs(browser, servers, code, 'Dee');

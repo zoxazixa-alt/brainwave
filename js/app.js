@@ -229,6 +229,7 @@ import * as sound from './sound.js';
     } catch (err) {
       const m = String(err?.message || err);
       setJoinError(m === 'not-found' ? 'join.err.notFound'
+        : m === 'no-link' ? 'join.err.noLink'
         : m === 'full' ? 'join.err.full'
           : m === 'removed' ? 'join.err.removed'
             : 'join.err.offline');
