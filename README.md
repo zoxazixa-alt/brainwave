@@ -2,6 +2,8 @@
 
 A general-knowledge quiz that a group plays on their own phones. One person hosts on a laptop, TV or phone. Everyone else opens the link, enters the 4-letter code (or scans the QR) and plays. No accounts and no app to install.
 
+**Play now: https://zoxazixa-alt.github.io/brainwave/**
+
 ## How to play
 1. Open the site and tap **Host a game**.
 2. Pick a difficulty, the number of questions (10, 15 or 20) and the categories.
