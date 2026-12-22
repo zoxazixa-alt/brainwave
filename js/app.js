@@ -7,7 +7,8 @@ import * as sound from './sound.js';
 {
   const $ = id => document.getElementById(id);
   const SCREENS = ['home', 'join', 'host-setup', 'wait', 'starting', 'play', 'board', 'final', 'closed'];
-  const HOST_KEY = 'host-self';
+  // The host's own seat. Random per page so no phone can claim it with a hello.
+  const HOST_KEY = 'host-' + randomKey();
   const MAX_PLAYERS = 40;
   const TIMING = { countdown: 3000, reveal: 5500, board: 4500, ...(globalThis.BW_CONFIG?.timing || {}) };
   const ROW_H = 68;
@@ -85,6 +86,49 @@ import * as sound from './sound.js';
     return Array.from(a, b => b.toString(36).padStart(2, '0')).join('').slice(0, 20);
   }
 
+  // ---------- one seat per tab ----------
+  // A player's key is their seat in a game. Each tab keeps its own in sessionStorage, so a
+  // reload gets the same seat back. A new tab reuses the browser's saved key (to get back in
+  // after the browser dropped the tab) only if no other open tab is using it right now.
+  const tabStore = {
+    get(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { sessionStorage.setItem(k, v); } catch { /* private mode */ } },
+    del(k) { try { sessionStorage.removeItem(k); } catch { /* ignore */ } },
+  };
+  function timeoutSignal(ms) {
+    if (AbortSignal.timeout) return AbortSignal.timeout(ms);
+    const c = new AbortController();
+    setTimeout(() => c.abort(), ms);
+    return c.signal;
+  }
+  // Hold a lock named after the key for as long as this page lives; resolves true once held.
+  function holdSeat(key, waitMs = 0) {
+    const locks = navigator.locks;
+    if (!locks) return Promise.resolve(true); // no way to tell tabs apart: share, as before
+    return new Promise(resolve => {
+      const opts = waitMs ? { signal: timeoutSignal(waitMs) } : { ifAvailable: true };
+      locks.request('bw-seat-' + key, opts, lock => {
+        resolve(!!lock);
+        return lock ? new Promise(() => {}) : undefined;
+      }).catch(() => resolve(false));
+    });
+  }
+  async function pickSeatKey() {
+    const mine = tabStore.get('bw-key');
+    // After a reload the old page may still be letting go of its lock, so wait a moment.
+    // A duplicated tab copies sessionStorage too; its original keeps the lock, so this fails.
+    if (mine && await holdSeat(mine, 1500)) return mine;
+    const saved = store.get('bw-key');
+    if (saved && saved !== mine && await holdSeat(saved)) { tabStore.set('bw-key', saved); return saved; }
+    const fresh = randomKey();
+    await holdSeat(fresh);
+    tabStore.set('bw-key', fresh);
+    if (!saved) store.set('bw-key', fresh);
+    return fresh;
+  }
+  let seat = null;
+  const seatKey = () => (seat ||= pickSeatKey());
+
   // ---------- home & join ----------
   function goHome(notice = '') {
     role = null; host = null; player = null; lastState = null;
@@ -103,7 +147,7 @@ import * as sound from './sound.js';
 
   function leaveCurrent() {
     if (role === 'host') { clearTimeout(host.timer); host.token++; host.net?.close(); }
-    if (role === 'player') { player.net?.leave(); store.del('bw-session'); }
+    if (role === 'player') { player.net?.leave(); tabStore.del('bw-session'); }
   }
 
   function showJoin(code = '') {
@@ -120,8 +164,7 @@ import * as sound from './sound.js';
     btn.disabled = true;
     btn.textContent = 'Joining…';
     $('join-error').textContent = '';
-    let key = store.get('bw-key');
-    if (!key) { key = randomKey(); store.set('bw-key', key); }
+    const key = await seatKey();
     store.set('bw-name', name);
     try {
       const net = await joinRoom({
@@ -129,7 +172,7 @@ import * as sound from './sound.js';
         onState: s => { lastState = s; render(s, false); },
         onClosed: reason => {
           const lost = reason === 'lost';
-          if (!lost) store.del('bw-session');
+          if (!lost) tabStore.del('bw-session');
           role = null;
           player = null;
           lastState = null;
@@ -145,13 +188,13 @@ import * as sound from './sound.js';
           current = '';
           show('closed');
         },
-        onKicked: () => { store.del('bw-session'); goHome('The host removed you from that game.'); },
+        onKicked: () => { tabStore.del('bw-session'); goHome('The host removed you from that game.'); },
         onReconnecting: () => toast('Connection dropped. Reconnecting…', { sticky: true }),
         onReconnected: () => toast('Back in the game'),
       });
       role = 'player';
       player = { code, key, name: net.name, net };
-      store.set('bw-session', JSON.stringify({ code, name, at: Date.now() }));
+      tabStore.set('bw-session', JSON.stringify({ code, name, key, at: Date.now() }));
       if (location.hash !== '#' + code) history.replaceState(null, '', '#' + code);
       $('room-pill').textContent = code;
       $('room-pill').hidden = false;
@@ -162,7 +205,8 @@ import * as sound from './sound.js';
       $('join-error').textContent =
         m === 'not-found' ? 'No game found with that code. Check the code and that the host\'s screen is still open.'
           : m === 'full' ? 'That game is full.'
-            : 'Couldn\'t reach the game. Check your connection and try again.';
+              : m === 'removed' ? 'The host removed you from this game.'
+                : 'Couldn\'t reach the game. Check your connection and try again.';
       if (current !== 'join') showJoin(code);
     } finally {
       btn.disabled = false;
@@ -186,7 +230,7 @@ import * as sound from './sound.js';
   async function startHosting() {
     role = 'host';
     const settings = defaultSettings();
-    host = { settings, game: new Game(settings), net: null, seen: new SeenStore(), questions: null, timer: 0, token: 0 };
+    host = { settings, game: new Game(settings), net: null, seen: new SeenStore(), questions: null, timer: 0, token: 0, removed: new Set() };
     $('host-name').value = store.get('bw-name') || '';
     if (settings.plays) host.game.addPlayer(HOST_KEY, hostName());
     $('room-code').textContent = '····';
@@ -201,6 +245,8 @@ import * as sound from './sound.js';
         makeCode,
         onHello: ({ key, name }) => {
           const g = mine.game;
+          if (key === HOST_KEY) return { t: 'reject', reason: 'closed' };
+          if (mine.removed.has(key)) return { t: 'reject', reason: 'removed' };
           if (!g.hasPlayer(key) && g.players.size >= MAX_PLAYERS) return { t: 'reject', reason: 'full' };
           const isNew = !g.hasPlayer(key);
           const p = g.addPlayer(key, name);
@@ -375,19 +421,21 @@ import * as sound from './sound.js';
   }
 
   function playerRow(p, s, { kick = false } = {}) {
-    const li = el('li', 'player' + (p.connected ? '' : ' off') + (view.rows.has(p.key) ? '' : ' new'));
-    view.rows.add(p.key);
-    li.dataset.key = p.key;
+    const li = el('li', 'player' + (p.connected ? '' : ' off') + (view.rows.has(p.id) ? '' : ' new'));
+    view.rows.add(p.id);
+    li.dataset.id = p.id;
     li.append(avatar(p), el('span', 'nm', p.name));
-    if (p.key === s.you.key) li.append(el('span', 'you-tag', 'You'));
+    if (p.id === s.you.id) li.append(el('span', 'you-tag', 'You'));
     if (!p.connected) li.append(el('span', 'hint', 'away'));
-    if (kick && p.key !== HOST_KEY) {
+    const key = kick ? host.game.keyOf(p.id) : null;
+    if (key && key !== HOST_KEY) {
       const x = el('button', 'x', '✕');
       x.type = 'button';
       x.setAttribute('aria-label', 'Remove ' + p.name);
       x.addEventListener('click', () => {
-        host.net?.kick(p.key);
-        host.game.removePlayer(p.key);
+        host.removed.add(key); // they stay out for the rest of this room
+        host.net?.kick(key);
+        host.game.removePlayer(key);
         broadcast();
       });
       li.append(x);
@@ -403,7 +451,7 @@ import * as sound from './sound.js';
     $('host-plays').checked = st.plays;
     $('host-name').hidden = !st.plays;
     $('lobby-players').replaceChildren(...s.players.map(p => playerRow(p, s, { kick: true })));
-    const others = s.players.filter(p => p.key !== HOST_KEY);
+    const others = s.players.filter(p => host.game.keyOf(p.id) !== HOST_KEY);
     $('player-count').textContent = String(s.players.length);
     $('lobby-empty').hidden = others.length > 0;
     const ready = s.players.some(p => p.connected) && host.net;
@@ -412,7 +460,7 @@ import * as sound from './sound.js';
   }
 
   function renderWait(s) {
-    const me = s.players.find(p => p.key === s.you.key) || { name: player?.name || '?', color: '' };
+    const me = s.players.find(p => p.id === s.you.id) || { name: player?.name || '?', color: '' };
     $('wait-avatar').replaceWith(Object.assign(avatar(me, 'xl'), { id: 'wait-avatar' }));
     $('wait-title').textContent = `You're in, ${me.name}!`;
     $('wait-text').textContent = `Waiting for the host to start · ${DIFFICULTY[s.difficulty].label} · ${s.total} questions`;
@@ -459,13 +507,16 @@ import * as sound from './sound.js';
     const picked = s.you.choice ?? view.picked;
     tiles.classList.toggle('locked', inQ && picked != null);
     tiles.classList.toggle('revealed', !inQ);
+    const counts = !inQ && s.reveal ? s.reveal.counts : null;
+    const given = counts ? counts.reduce((a, b) => a + b, 0) : 0;
     for (const t of tiles.children) {
       const i = Number(t.dataset.i);
       t.querySelector('span').textContent = q.choices[i];
-      t.setAttribute('aria-label', `${'ABCD'[i]}: ${q.choices[i]}`);
+      t.setAttribute('aria-label', `${'ABCD'[i]}: ${q.choices[i]}` + (counts ? `, picked by ${counts[i]}` : ''));
+      t.querySelector('.share').style.width = (given ? (100 * counts[i] / given).toFixed(1) : '0') + '%';
       t.classList.toggle('picked', picked === i);
       t.classList.toggle('right', !inQ && s.reveal?.answer === i);
-      t.querySelector('.cnt').textContent = !inQ && s.reveal ? String(s.reveal.counts[i]) : '';
+      t.querySelector('.cnt').textContent = counts ? String(counts[i]) : '';
       t.disabled = !(inQ && playing && picked == null);
     }
     $('host-ctl').hidden = !isHost;
@@ -518,8 +569,8 @@ import * as sound from './sound.js';
   function stopRing() { cancelAnimationFrame(view.raf); $('ring').classList.remove('low'); }
 
   function rankRow(p, s, { delta = true } = {}) {
-    const li = el('li', p.key === s.you.key ? 'me' : '');
-    li.dataset.key = p.key;
+    const li = el('li', p.id === s.you.id ? 'me' : '');
+    li.dataset.id = p.id;
     const sc = el('span', 'sc', fmt(p.score));
     li.append(el('span', 'rk', String(p.rank)), avatar(p), el('span', 'nm', p.name));
     if (delta) li.append(el('span', 'delta' + (p.last ? '' : ' zero'), p.last ? '+' + fmt(p.last) : '+0'));
@@ -713,18 +764,17 @@ import * as sound from './sound.js';
     window.addEventListener('hashchange', () => { if (!role) route(); });
   }
 
-  function route() {
+  async function route() {
     const m = /^#([A-Za-z]{4})$/.exec(location.hash);
     if (!m) { show('home'); return; }
     const code = m[1].toUpperCase();
     let session = null;
-    try { session = JSON.parse(store.get('bw-session') || 'null'); } catch { /* ignore */ }
+    try { session = JSON.parse(tabStore.get('bw-session') || 'null'); } catch { /* ignore */ }
+    showJoin(code);
     if (session && session.code === code && session.name && Date.now() - session.at < 6 * 3600 * 1000) {
-      showJoin(code);
       $('join-name').value = session.name;
-      join(code, session.name);
-    } else {
-      showJoin(code);
+      // Rejoin on our own only in the tab that owns that seat, not in a second tab.
+      if (!session.key || session.key === await seatKey()) join(code, session.name);
     }
   }
 

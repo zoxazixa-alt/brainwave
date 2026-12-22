@@ -6,7 +6,7 @@
   "description": "Party trivia for phones: one host, friends join with a code.",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "e2e": "node tests/e2e.mjs && node tests/e2e-net.mjs",
+    "e2e": "node tests/e2e.mjs && node tests/e2e-net.mjs && node tests/e2e-guards.mjs",
     "smoke": "node tests/smoke.mjs",
     "shots": "node tests/shots.mjs shots"
   },

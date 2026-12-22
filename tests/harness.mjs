@@ -36,11 +36,10 @@ export async function startServers({ port = 8181, peerPort = 9191 } = {}) {
 
 export async function newPage(browser, servers, { viewport = { width: 390, height: 844 }, api = 'fixture', timing = { countdown: 600, reveal: 900, board: 900 }, net, useLocalPeer = true, wakeLockStub = false } = {}) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: viewport.width < 600 });
-  const page = await context.newPage();
   const peer = useLocalPeer ? { host: '127.0.0.1', port: servers.peerPort, path: '/', secure: false } : undefined;
-  await page.addInitScript(cfg => { window.BW_CONFIG = cfg; }, { peer, timing, net });
+  await context.addInitScript(cfg => { window.BW_CONFIG = cfg; }, { peer, timing, net });
   // Instruments for tests: every signalling socket and data channel the page opens.
-  await page.addInitScript(() => {
+  await context.addInitScript(() => {
     const WS = window.WebSocket;
     window.__sockets = [];
     window.WebSocket = class extends WS { constructor(...a) { super(...a); window.__sockets.push(this); } };
@@ -49,7 +48,7 @@ export async function newPage(browser, servers, { viewport = { width: 390, heigh
     RTCPeerConnection.prototype.createDataChannel = function (...a) { const dc = make.apply(this, a); window.__dcs.push(dc); return dc; };
   });
   if (wakeLockStub) {
-    await page.addInitScript(() => {
+    await context.addInitScript(() => {
       window.__vis = 'visible';
       Object.defineProperty(document, 'visibilityState', { get: () => window.__vis, configurable: true });
       window.__locks = [];
@@ -61,10 +60,12 @@ export async function newPage(browser, servers, { viewport = { width: 390, heigh
     });
   }
   if (api === 'fixture') {
-    await page.route('https://the-trivia-api.com/**', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: FIXTURE }));
+    await context.route('https://the-trivia-api.com/**', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: FIXTURE }));
   } else if (api === 'down') {
-    await page.route('https://the-trivia-api.com/**', route => route.abort('failed'));
+    await context.route('https://the-trivia-api.com/**', route => route.abort('failed'));
   }
+  // Settings live on the browser profile, so every tab opened in it gets them.
+  const page = await context.newPage();
   page.on('pageerror', e => console.log('[pageerror]', e.message));
   return { context, page };
 }

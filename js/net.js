@@ -222,7 +222,7 @@ export async function joinRoom({ code, key, name, onState, onClosed, onKicked, o
         onReconnected?.();
         return;
       } catch (err) {
-        if (err?.message === 'full' || err?.message === 'closed') break;
+        if (['full', 'closed', 'removed'].includes(err?.message)) break;
       }
     }
     reconnecting = false;

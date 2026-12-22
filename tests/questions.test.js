@@ -154,3 +154,22 @@ test('bank: the Chopin question offers no arguably-true wrong answer', () => {
   const q = BANK.find(b => b.text.includes('Chopin'));
   assert.ok(!q.wrong.includes('French'));
 });
+
+test('bank: no question asks for an opinion', () => {
+  for (const q of BANK) assert.ok(!/most (spectacular|beautiful|famous|popular)/i.test(q.text), q.text);
+});
+
+test('bank: the Moon landing date is unambiguous across time zones', () => {
+  const q = BANK.find(b => b.text.includes('walk on the Moon'));
+  assert.match(q.fact, /UTC/);
+});
+
+test('bank: the Kazakhstan question explains the Nur-Sultan years', () => {
+  const q = BANK.find(b => b.text.includes('Kazakhstan'));
+  assert.match(q.fact, /Nur-Sultan/);
+});
+
+test('bank: the Thimphu fact says how traffic is directed', () => {
+  const q = BANK.find(b => b.text.includes('Bhutan'));
+  assert.match(q.fact, /by hand/);
+});

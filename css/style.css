@@ -210,6 +210,10 @@ legend { font-weight: 600; font-size: 15px; color: var(--muted); margin-bottom: 
   color: var(--dark); font-weight: 700; font-size: clamp(17px, 2.1vw, 22px); line-height: 1.2;
   box-shadow: 0 6px 0 rgba(0, 0, 0, .3); transition: transform .12s, opacity .25s, box-shadow .12s, filter .2s;
 }
+/* Reveal: each tile fills from the left with its share of the answers. */
+.tile { overflow: hidden; }
+.tile .share { position: absolute; inset: 0 auto 0 0; width: 0; background: rgba(20, 15, 43, .2); transition: width .6s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
+.tile > b, .tile > span, .tile > .cnt { position: relative; }
 .tile b { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(20, 15, 43, .16); font-size: 18px; }
 .tile span { flex: 1; overflow-wrap: anywhere; }
 .c0 { background: var(--c0); } .c1 { background: var(--c1); } .c2 { background: var(--c2); } .c3 { background: var(--c3); }

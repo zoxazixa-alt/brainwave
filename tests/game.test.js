@@ -230,3 +230,25 @@ test('rename keeps color and score and avoids duplicates', () => {
   assert.equal(g.standings().find(p => p.key === 'a').color, a.color);
   assert.equal(g.rename('zzz', 'X'), null);
 });
+
+test('snapshots never carry other players\' secret keys', () => {
+  const { g } = clockGame();
+  g.addPlayer('secret-key-of-ada', 'Ada');
+  g.addPlayer('secret-key-of-ben', 'Ben');
+  g.startQuestion(Q(1));
+  const s = g.snapshotFor('secret-key-of-ben');
+  assert.ok(!JSON.stringify(s).includes('secret-key-of-ada'), 'Ada\'s key must not reach Ben');
+  assert.deepEqual(s.players.map(p => p.name).sort(), ['Ada', 'Ben']);
+  assert.ok(s.players.every(p => typeof p.id === 'string' && p.id && !('key' in p)));
+  assert.equal(s.you.id, s.players.find(p => p.name === 'Ben').id);
+});
+
+test('public ids are stable, unique and map back to the key on the host', () => {
+  const { g } = clockGame();
+  const a = g.addPlayer('ka', 'Ada');
+  const b = g.addPlayer('kb', 'Ben');
+  assert.notEqual(a.id, b.id);
+  assert.equal(g.addPlayer('ka', 'Ada').id, a.id, 'a reconnect keeps the id');
+  assert.equal(g.keyOf(a.id), 'ka');
+  assert.equal(g.keyOf('nope'), null);
+});

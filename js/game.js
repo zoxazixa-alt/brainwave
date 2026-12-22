@@ -48,6 +48,7 @@ export class Game {
     this.now = now;
     this.players = new Map();
     this.colorIndex = 0;
+    this.idSeq = 0;
     this.phase = 'lobby';
     this.index = 0;
     this.q = null;
@@ -69,7 +70,8 @@ export class Game {
   addPlayer(key, name) {
     const existing = this.players.get(key);
     if (existing) { existing.connected = true; return { ...existing }; }
-    const p = { key, name: this.uniqueName(name), color: PALETTE[this.colorIndex++ % PALETTE.length], score: 0, streak: 0, last: 0, connected: true };
+    // key is the player's secret (only they and the host know it); id is what everyone sees.
+    const p = { key, id: 'p' + ++this.idSeq, name: this.uniqueName(name), color: PALETTE[this.colorIndex++ % PALETTE.length], score: 0, streak: 0, last: 0, connected: true };
     this.players.set(key, p);
     return { ...p };
   }
@@ -90,6 +92,10 @@ export class Game {
   }
 
   hasPlayer(key) { return this.players.has(key); }
+  keyOf(id) {
+    for (const p of this.players.values()) if (p.id === id) return p.key;
+    return null;
+  }
   removePlayer(key) { this.players.delete(key); this.answers.delete(key); }
   setConnected(key, connected) { const p = this.players.get(key); if (p) p.connected = connected; }
 
@@ -149,13 +155,14 @@ export class Game {
     let rank = 0;
     return list.map((p, i) => {
       if (i === 0 || p.score !== list[i - 1].score) rank = i + 1;
-      return { key: p.key, name: p.name, color: p.color, score: p.score, last: p.last, streak: p.streak, rank, connected: p.connected };
+      return { key: p.key, id: p.id, name: p.name, color: p.color, score: p.score, last: p.last, streak: p.streak, rank, connected: p.connected };
     });
   }
 
   snapshotFor(key) {
-    const players = this.standings();
-    const me = players.find(p => p.key === key) || null;
+    const ranked = this.standings();
+    const me = ranked.find(p => p.key === key) || null;
+    const players = ranked.map(({ key: _secret, ...pub }) => pub); // never send anyone's key
     const inQ = this.phase === 'question';
     const showQ = inQ || this.phase === 'reveal';
     const mine = this.answers.get(key);
@@ -175,7 +182,7 @@ export class Game {
         ? { answer: this.lastReveal.answer, counts: [...this.lastReveal.counts], fact: this.lastReveal.fact }
         : null,
       you: {
-        key, name: me?.name ?? null, color: me?.color ?? null, score: me?.score ?? 0, rank: me?.rank ?? null,
+        id: me?.id ?? null, name: me?.name ?? null, color: me?.color ?? null, score: me?.score ?? 0, rank: me?.rank ?? null,
         answered: !!mine && (inQ || this.phase === 'reveal'), choice: mine ? mine.choice : null,
         lastResult: (this.phase === 'reveal' || this.phase === 'leaderboard') && this.lastReveal ? this.lastReveal.results[key] ?? null : null,
       },
