@@ -17,7 +17,9 @@ const browser = await chromium.launch({ proxy });
 const errors = [];
 let step = 0;
 const ok = msg => console.log(`  ${++step}. ${msg}`);
-const scenario = name => { step = 0; console.log(`\nScenario: ${name}`); };
+// ONLY=<words> runs just the scenarios whose name matches.
+const only = process.env.ONLY ? new RegExp(process.env.ONLY, 'i') : null;
+const scenario = name => { if (only && !only.test(name)) return false; step = 0; console.log(`\nScenario: ${name}`); return true; };
 
 async function page(opts = {}, csv) {
   const made = await newPage(browser, servers, { timing: { countdown: 600, reveal: 700, board: 700 }, ...opts });
@@ -48,8 +50,7 @@ async function room(hostOpts, settings, csv, phoneCount = 1, phoneOpts = hostOpt
 }
 
 try {
-  scenario('the game reads its questions from questions.csv');
-  {
+  if (scenario('the game reads its questions from questions.csv')) {
     const r = await room({ api: 'down', quizz: 'down' }, { qlang: 'en', difficulty: 'easy', length: '10' });
     const status = await tableStatus(r.host);
     const loaded = Number(/(\d+) questions/.exec(status)?.[1]);
@@ -68,8 +69,7 @@ try {
     await f.close();
   }
 
-  scenario('rows the game cannot use are skipped and named to the host');
-  {
+  if (scenario('rows the game cannot use are skipped and named to the host')) {
     const csv = [HEADER,
       'en,easy,Science,,choice,Good question one?,A1,B1,C1,D1,,',
       'en,facile,Sciences,,choix,Good question two?,A2,B2,C2,D2,,',
@@ -88,8 +88,7 @@ try {
     await r.close();
   }
 
-  scenario('without questions.csv the game still plays with online questions');
-  {
+  if (scenario('without questions.csv the game still plays with online questions')) {
     const r = await room({}, { qlang: 'en', difficulty: 'easy', length: '10' }, null);
     const status = await tableStatus(r.host);
     assert.match(status, /questions\.csv/, `host is told the file is missing: "${status}"`);
@@ -100,8 +99,7 @@ try {
     await r.close();
   }
 
-  scenario('a file saved by a French spreadsheet (semicolons, Windows accents) or with tabs is read');
-  {
+  if (scenario('a file saved by a French spreadsheet (semicolons, Windows accents) or with tabs is read')) {
     const rows = [HEADER.replace(/,/g, ';'),
       'fr;facile;Géographie;;choix;Où se trouve le Mont-Saint-Michel ?;En Normandie;En Provence;En Alsace;En Corse;;Il est à la limite de la Bretagne.',
       'fr;facile;Histoire;;choix;"Qui a dit « Je pense, donc je suis » ?";Descartes;Voltaire;Rousseau;Pascal;;'];
@@ -119,6 +117,68 @@ try {
     assert.match(await tableStatus(t.host), /\b1 question\b/, 'tab-separated file read');
     ok('a tab-separated file is read too');
     await t.close();
+  }
+
+  if (scenario('"put in order" and "estimate" questions are not asked twice, and there is no lightning round')) {
+    // Only four easy order/estimate questions in English, so they run out in the second game.
+    const lines = CSV.trim().split('\n');
+    const formats = lines.filter(l => /^en,facile,[^,]*,,(ordre|estimation),/.test(l)).slice(0, 4);
+    const csv = [HEADER, ...lines.slice(1).filter(l => /,choix,/.test(l)), ...formats].join('\n');
+    const r = await room({}, { qlang: 'en', difficulty: 'easy', length: '10' }, csv);
+    const games = [];
+    for (let g = 0; g < 3; g++) games.push(await playGame(r.host, r.phones));
+    const all = games.flat();
+    const texts = all.map(q => flat(q.text));
+    const twice = texts.filter((x, i) => texts.indexOf(x) !== i);
+    assert.deepEqual(twice, [], 'no question is asked twice in three games');
+    const fmts = games.map(g => g.filter(q => q.format).length);
+    assert.equal(fmts.reduce((a, b) => a + b, 0), 4, `the four order/estimate questions are each played once: ${fmts}`);
+    ok(`three games, ${all.length} questions, none twice; order/estimate per game: ${fmts.join(', ')}`);
+    const banners = [...new Set(all.map(q => q.banner).filter(Boolean))];
+    assert.ok(!banners.some(b => /lightning|éclair/i.test(b)), `no lightning round: ${banners.join(' | ')}`);
+    ok(`special rounds seen: ${banners.join(' | ') || 'none'}; no lightning round`);
+    assert.ok(await r.host.$('#mode-select option[value="blitz"]'), 'the Blitz (Éclair) mode is still offered');
+    ok('the Blitz (Éclair) game mode is still offered');
+    await r.close();
+  }
+
+  if (scenario('a one-category pack that runs out is topped up with online questions of that category')) {
+    const lines = CSV.trim().split('\n');
+    const pack = lines.filter(l => /^en,[^,]*,Musique,Légendes de la musique,choix,/.test(l)).slice(0, 4);
+    const csv = [HEADER, ...pack].join('\n');
+    const music = Array.from({ length: 30 }, (_, i) => ({ category: 'music', id: `music-test-${i}`, correctAnswer: `Right ${i}`,
+      incorrectAnswers: [`Wrong ${i}a`, `Wrong ${i}b`, `Wrong ${i}c`], question: { text: `Made-up music question number ${i}?` }, type: 'text_choice', difficulty: 'easy' }));
+    const r = await room({ api: 'none' }, { qlang: 'en', difficulty: 'easy', length: '10', pack: 'music' }, csv);
+    await r.context.route('https://the-trivia-api.com/**', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(music) }));
+    const games = [await playGame(r.host, r.phones), await playGame(r.host, r.phones)];
+    assert.deepEqual(games.map(g => g.length), [10, 10], 'both games have 10 questions');
+    const texts = games.flat().map(q => flat(q.text));
+    assert.equal(new Set(texts).size, 20, 'no question twice in two games');
+    // A mystery-category round hides the category on purpose.
+    assert.ok(games.flat().every(q => q.cat === 'Music' || q.cat === 'Mystery category'), `all questions are music: ${[...new Set(games.flat().map(q => q.cat))]}`);
+    ok(`two games of the music pack: the pack's 4 questions, then ${20 - 4} online music questions, none twice`);
+    await r.close();
+  }
+
+  if (scenario("a phone's questions are not asked again when someone else hosts")) {
+    const rows = Array.from({ length: 20 }, (_, i) => `en,facile,Sciences,,choix,Shared memory question ${i + 1}?,Yes ${i},No ${i}a,No ${i}b,No ${i}c,,`);
+    const csv = [HEADER, ...rows].join('\n');
+    const opts = { api: 'down', quizz: 'down' };
+    const first = await room(opts, { qlang: 'en', difficulty: 'easy', length: '10' }, csv);
+    const game1 = (await playGame(first.host, first.phones)).map(q => flat(q.text));
+    const phone = first.phones[0];
+    await first.host.context().close();
+    ok(`game 1, hosted on one screen: ${game1.length} questions`);
+    const { page: host2 } = await page({ ...opts, viewport: { width: 1280, height: 800 } }, csv);
+    const code2 = await openRoom(host2, servers.url, { qlang: 'en', difficulty: 'easy', length: '10' });
+    await phone.goto('about:blank'); // the friend opens the new invite link
+    await join(phone, servers.url, code2, 'Ada');
+    await host2.waitForFunction(() => document.querySelectorAll('#lobby-players li').length >= 1);
+    const game2 = (await playGame(host2, [phone])).map(q => flat(q.text));
+    const again = game2.filter(x => game1.includes(x));
+    assert.deepEqual(again, [], 'the new host avoids what the phone already had');
+    ok(`game 2, hosted on another screen with the same phone: ${game2.length} questions, none from game 1`);
+    await host2.context().close(); await phone.context().close();
   }
 
   assert.deepEqual(errors, [], 'no page errors');

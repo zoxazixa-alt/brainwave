@@ -29,7 +29,7 @@ export async function join(phone, url, code, name) {
 }
 
 // Starts the game (or the next one, from the final screen) and plays it to the final scores.
-// Returns what the first phone was asked, in order: { text, format, banner } per question.
+// Returns what the first phone was asked, in order: { text, cat, format, banner } per question.
 export async function playGame(host, phones, { timeoutMs = 240000 } = {}) {
   const from = await screenOf(host);
   if (from === 'final') await host.click('#btn-again');
@@ -44,7 +44,7 @@ export async function playGame(host, phones, { timeoutMs = 240000 } = {}) {
       const st = await p.evaluate(() => {
         const vis = id => { const e = document.getElementById(id); return !!e && !e.hidden && e.offsetParent !== null; };
         return {
-          n: document.getElementById('q-num')?.textContent, text: document.getElementById('q-text')?.textContent.trim(),
+          n: document.getElementById('q-num')?.textContent, text: document.getElementById('q-text')?.textContent.trim(), cat: document.getElementById('q-cat')?.textContent,
           format: vis('question-format') ? document.getElementById('question-format').textContent : '',
           banner: vis('event-banner') ? document.getElementById('event-banner').textContent : '',
           revealed: vis('reveal'), order: vis('order-options'), estimate: vis('estimate-value'),
@@ -53,7 +53,7 @@ export async function playGame(host, phones, { timeoutMs = 240000 } = {}) {
           votes: [...document.querySelectorAll('.vote-option')].filter(b => !b.disabled).length,
         };
       }).catch(() => ({}));
-      if (i === 0 && s === 'play' && st.text && !asked.has(st.n)) asked.set(st.n, { text: st.text, format: st.format, banner: st.banner });
+      if (i === 0 && s === 'play' && st.text && !asked.has(st.n)) asked.set(st.n, { text: st.text, cat: st.cat, format: st.format, banner: st.banner });
       if (i === 0 && s === 'play' && st.banner && asked.has(st.n)) asked.get(st.n).banner ||= st.banner;
       const key = `${i}:${s}:${st.n}`;
       const once = k => (done.has(k) ? false : (done.add(k), true));

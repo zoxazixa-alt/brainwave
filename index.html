@@ -875,7 +875,8 @@ var questionType=q=>q?.type||"choice";
 var POWERS = ["double","fifty","shield","time","retry","guard"];
 var POWER_LIMIT = 3;
 var WAGER_MS = 8500;
-var SPECIALS = ["double","lightning","underdog","mystery"];
+// Random special rounds. The 5-second lightning round is not one of them: 5 seconds a question is the Blitz mode.
+var SPECIALS = ["double","underdog","mystery"];
 var livesFor = (mode) => mode === "sudden" ? 1 : mode === "survival" ? 3 : null;
 var signed = (n, fmt = String) => (n >= 0 ? "+" : "−") + fmt(Math.abs(n));
 var Game = class {
@@ -930,7 +931,7 @@ var Game = class {
     return {playerId:p?.id||null,name:p?.name||"",score:this.dice.score,roll:this.dice.roll,remainingMs:this.phase==="dice"?this.diceRemaining():0,canRoll:this.phase==="dice"&&!this.paused&&key===this.dice.key&&this.dice.roll===null};
   }
   get durationMs() {
-    const base=this.mode === "blitz" || this.special === "lightning" ? 5000 : DIFFICULTY[this.roundDifficulty].ms;return questionType(this.q)==="order"?base+5000:questionType(this.q)==="estimate"?base+3000:base;
+    const base=this.mode === "blitz" ? 5000 : DIFFICULTY[this.roundDifficulty].ms;return questionType(this.q)==="order"?base+5000:questionType(this.q)==="estimate"?base+3000:base;
   }
   get total() { return this.playTotal ?? this.length; }
   eligible(p) { return p && (p.lives === null || p.lives > 0); }
@@ -1125,6 +1126,7 @@ var Game = class {
       answeredCount: inQ ? this.answers.size : 0,
       q: showQ && this.q ? {
         cat: this.q.cat,
+        id: this.q.id,
         text: this.q.text,
         type:questionType(this.q),hardFinal:!!this.q.hardFinal,difficulty:this.roundDifficulty,tolerance:questionType(this.q)==="estimate"?this.q.tolerance:null,media:this.q.media||null,
         choices: [...this.q.choices],
@@ -1637,21 +1639,38 @@ function loadQuestionTable(fetchImpl = globalThis.fetch?.bind(globalThis)) {
 // Original bilingual question packs; answer strings are shuffled by the host.
 var PACK_IDS = ["all","music","screen","frma","decades","world","science","food"];
 function packCategories(pack){return [...new Set(PACK_BANK.filter(q=>q.pack===pack).map(q=>q.cat))];}
-function pickFresh(pool,count,seen,rng=Math.random){return [...shuffle(pool.filter(q=>!seen.has(q.id)),rng),...shuffle(pool.filter(q=>seen.has(q.id)),rng)].slice(0,count);}
-function themedQuestions(pack,{lang,categories,count,seen,mixed=true,rng=Math.random}){
-  let pool=PACK_BANK.filter(q=>q.pack===pack&&q.lang===lang&&categories.includes(q.cat));
+// New questions first, in random order; then ones already played, the longest ago first.
+function pickFresh(pool,count,seen,rng=Math.random){const age=seenAge(seen);return [...shuffle(pool.filter(q=>!seen.has(q.id)),rng),...pool.filter(q=>seen.has(q.id)).sort((a,b)=>age(a.id)-age(b.id))].slice(0,count);}
+async function themedQuestions(pack,{lang,difficulty,categories,count,seen,mixed=true,rng=Math.random,fetchImpl}){
+  const pool=PACK_BANK.filter(q=>q.pack===pack&&q.lang===lang&&categories.includes(q.cat));
   // Pack content is mixed difficulty by design. Difficulty controls timing and scoring.
-  let variants=mixed?FORMAT_BANK.filter(q=>q.pack===pack&&q.lang===lang&&categories.includes(q.cat)):[];
-  let extra=pickFresh(variants,Math.min(Math.floor(count/3),variants.length),seen,rng);
-  let picked=pickFresh(pool,count-extra.length,seen,rng);
-  if(picked.length+extra.length<count)extra.push(...pickFresh(variants.filter(q=>!extra.some(x=>x.id===q.id)),count-picked.length-extra.length,seen,rng));
-  return {questions:shuffle([...picked,...extra],rng).map(q=>toRound(q,rng)),offline:false};
+  const variants=mixed?FORMAT_BANK.filter(q=>q.pack===pack&&q.lang===lang&&categories.includes(q.cat)):[];
+  const fresh=q=>!seen.has(q.id);
+  // The pack's own new questions first, about a third of them in a special format.
+  const extra=shuffle(variants.filter(fresh),rng).slice(0,Math.floor(count/3));
+  const picked=shuffle(pool.filter(fresh),rng).slice(0,count-extra.length);
+  if(picked.length+extra.length<count)extra.push(...shuffle(variants.filter(q=>fresh(q)&&!extra.includes(q)),rng).slice(0,count-picked.length-extra.length));
+  const rounds=[...picked,...extra].map(q=>toRound(q,rng));
+  // A pack about one category tops up with new questions of that category from the usual sources.
+  const cats=packCategories(pack).filter(c=>categories.includes(c));
+  if(rounds.length<count&&cats.length===1){
+    const more=await getQuestions({difficulty,categories:cats,count:count-rounds.length,seen,lang,rng,fetchImpl});
+    rounds.push(...more.questions.filter(q=>fresh(q)&&q.cat===cats[0]&&!rounds.some(r=>r.id===q.id)));
+  }
+  // Still short: the pack's questions already played, the longest ago first.
+  if(rounds.length<count){const taken=new Set(rounds.map(q=>q.id));rounds.push(...pickFresh([...pool,...variants].filter(q=>!taken.has(q.id)),count-rounds.length,seen,rng).map(q=>toRound(q,rng)));}
+  return {questions:shuffle(rounds,rng),offline:false};
 }
+// About a third of a game in special formats ("put in order", "estimate"), only ones not played yet,
+// and more of them in place of ordinary questions already played. Played ones come back only to fill a short game.
 function mixFormats(questions,{lang,difficulty,categories,count,seen,rng=Math.random}){
   const pool=FORMAT_BANK.filter(q=>q.lang===lang&&q.difficulty===difficulty&&categories.includes(q.cat));
-  const n=Math.min(pool.length,Math.max(count-questions.length,Math.floor(count/3)));
-  const extra=pickFresh(pool,n,seen,rng).map(q=>toRound(q,rng));
-  return shuffle([...questions.slice(0,Math.max(0,count-extra.length)),...extra],rng);
+  const short=Math.max(0,count-questions.length);
+  const stale=questions.filter(q=>seen.has(q.id)).length;
+  const extra=shuffle(pool.filter(q=>!seen.has(q.id)),rng).slice(0,Math.min(count,Math.max(Math.floor(count/3),stale+short)));
+  if(extra.length<short)extra.push(...pickFresh(pool.filter(q=>!extra.includes(q)),short-extra.length,seen,rng));
+  const keep=[...questions.filter(q=>!seen.has(q.id)),...questions.filter(q=>seen.has(q.id))].slice(0,Math.max(0,count-extra.length));
+  return shuffle([...keep,...extra.map(q=>toRound(q,rng))],rng);
 }
 
 // brainwave/js/questions.js
@@ -1854,6 +1873,17 @@ async function getQuestions({ difficulty, categories, count, seen, fetchImpl = g
   if (picked.length < count) picked.push(...fromBank(BANK, difficulty, categories, seen, taken, count - picked.length, rng));
   return finish(picked, apiCount, rng, !online);
 }
+var SEEN_SHARE = 1500;
+function cleanSeenList(list) {
+  return Array.isArray(list) ? list.slice(-SEEN_SHARE).filter((id) => typeof id === "string" && id && id.length <= 80) : [];
+}
+// Merges memories (each oldest first) into one: has(id), and list from the longest ago to the most recent.
+function roomSeen(own, lists) {
+  const rank = new Map();
+  for (const list of [own.list ?? [], ...lists]) list.forEach((id, i) => rank.set(id, Math.max(rank.get(id) ?? 0, (i + 1) / list.length)));
+  const list = [...rank.keys()].sort((a, b) => rank.get(a) - rank.get(b));
+  return { has: (id) => rank.has(id), list, size: list.length };
+}
 function seenAge(seen) {
   const order = new Map((seen.list ?? []).map((id, i) => [id, i]));
   return (id) => order.get(id) ?? Infinity;
@@ -2009,7 +2039,7 @@ async function hostRoom({ makeCode: makeCode2, onHello, onJoined, onAnswer, onPo
         if (quiet.delete(key)) onBack?.(key);
       }
       if (msg.t === "hello" && !key && typeof msg.key === "string" && msg.key) {
-        const reply = onHello({ key: msg.key.slice(0, 64), name: String(msg.name ?? "").slice(0, 40), avatar:safeAvatar(msg.avatar) });
+        const reply = onHello({ key: msg.key.slice(0, 64), name: String(msg.name ?? "").slice(0, 40), avatar:safeAvatar(msg.avatar), seen: cleanSeenList(msg.seen) });
         if (reply?.t === "welcome") {
           key = msg.key.slice(0, 64);
           const old = conns.get(key);
@@ -2096,7 +2126,7 @@ async function hostRoom({ makeCode: makeCode2, onHello, onJoined, onAnswer, onPo
     }
   };
 }
-async function joinRoom({ code, key, name, avatar="", onState, onClosed, onKicked, onReconnecting, onReconnected }) {
+async function joinRoom({ code, key, name, avatar="", seen = [], onState, onClosed, onKicked, onReconnecting, onReconnected }) {
   let peer = await openPeer(null);
   let conn = null;
   let ended = false;
@@ -2130,7 +2160,7 @@ async function joinRoom({ code, key, name, avatar="", onState, onClosed, onKicke
         if (err?.type === "peer-unavailable") finish2(new Error("not-found"));
       };
       peer.on("error", onPeerError);
-      c.on("open", () => safeSend(c, { t: "hello", key, name, avatar:safeAvatar(avatar) }));
+      c.on("open", () => safeSend(c, { t: "hello", key, name, avatar:safeAvatar(avatar), seen }));
       c.on("data", (msg) => {
         if (!msg || typeof msg !== "object") return;
         if (c === conn || msg.t === "welcome") heardAt = Date.now();
@@ -3544,12 +3574,14 @@ function setMusicPhase(phase){if(musicPhase!==phase){if(globalThis.speechSynthes
     const key = await seatKey();
     store.set("bw-name", name);
     try {
+      const mySeen = new SeenStore();
       const net = await joinRoom({
         code,
         key,
-        name, avatar:getAvatar(),
+        name, avatar:getAvatar(), seen: mySeen.list.slice(-SEEN_SHARE),
         onState: (s) => {
           if(epoch!==joinEpoch)return;
+          if (s.phase === "question" && s.q?.id) mySeen.add(s.q.id);
           lastState = s;
           view.picked=s.you.choice??null;const pending=view.variantPending;if(pending&&(s.phase!=="question"||s.index!==pending.index||(JSON.stringify(s.you.choice)===pending.value&&(!pending.wasRetry||!s.you.canRetry))))view.variantPending=false;
           view.stateAt = performance.now();
@@ -3612,7 +3644,7 @@ function setMusicPhase(phase){if(musicPhase!==phase){if(globalThis.speechSynthes
     role = "host";
     const settings = defaultSettings();
     if(solo){settings.plays=true;if(["team","rival","versus"].includes(settings.mode))settings.mode="classic";}
-    host = { solo, settings, game: new Game(gameSettings(settings)), net: null, seen: new SeenStore(), questions: null, timer: 0, token: 0, removed: /* @__PURE__ */ new Set() };
+    host = { solo, settings, game: new Game(gameSettings(settings)), net: null, seen: new SeenStore(), phoneSeen: new Map(), questions: null, timer: 0, token: 0, removed: /* @__PURE__ */ new Set() };
     const tableFor = host;
     loadQuestionTable().then(() => { if (host === tableFor) renderLocal(); });
     $("host-name").value = store.get("bw-name") || "";
@@ -3629,7 +3661,7 @@ function setMusicPhase(phase){if(musicPhase!==phase){if(globalThis.speechSynthes
     try {
       const net = await hostRoom({
         makeCode,
-        onHello: ({ key, name, avatar }) => {
+        onHello: ({ key, name, avatar, seen }) => {
           const g = mine.game;
           if (key === HOST_KEY) return { t: "reject", reason: "closed" };
           if (mine.removed.has(key)) return { t: "reject", reason: "removed" };
@@ -3641,6 +3673,7 @@ function setMusicPhase(phase){if(musicPhase!==phase){if(globalThis.speechSynthes
             play("join");
             announce(T("host.joined", { name: p.name }));
           }
+          mine.phoneSeen.set(key, seen || []);
           return { t: "welcome", key, name: p.name, color: p.color };
         },
         onJoined: () => {if(host===mine)broadcast();},
@@ -3698,17 +3731,19 @@ function setMusicPhase(phase){if(musicPhase!==phase){if(globalThis.speechSynthes
     broadcast();
     const began = g.now();
     await loadQuestionTable();
-    let { questions, offline } = host.settings.customOnly ? customQuestions(customBank,{lang:g.lang,difficulty:g.difficulty,categories:g.categories,count:g.length,seen:host.seen}) : host.settings.pack!=="all"?themedQuestions(host.settings.pack,{lang:g.lang,categories:g.categories,count:g.length,seen:host.seen,mixed:host.settings.mixed}):await getQuestions({
+    const seen = roomSeen(host.seen, [...g.players.keys()].map((k) => host.phoneSeen.get(k) || []));
+    const fetchImpl = host.solo ? async () => { throw new Error("local solo"); } : undefined;
+    let { questions, offline } = host.settings.customOnly ? customQuestions(customBank,{lang:g.lang,difficulty:g.difficulty,categories:g.categories,count:g.length,seen}) : host.settings.pack!=="all"?await themedQuestions(host.settings.pack,{lang:g.lang,difficulty:g.difficulty,categories:g.categories,count:g.length,seen,mixed:host.settings.mixed,fetchImpl}):await getQuestions({
       difficulty: g.difficulty,
       categories: g.categories,
       count: g.length,
-      seen: host.seen,
-      lang: g.lang, fetchImpl:host.solo?async()=>{throw new Error("local solo")}:undefined
+      seen,
+      lang: g.lang, fetchImpl
     });
     if (host!==session || token !== host.token) return;
-    if(!host.settings.customOnly&&host.settings.pack==="all"&&host.settings.mixed)questions=mixFormats(questions,{lang:g.lang,difficulty:g.difficulty,categories:g.categories,count:g.length,seen:host.seen});
+    if(!host.settings.customOnly&&host.settings.pack==="all"&&host.settings.mixed)questions=mixFormats(questions,{lang:g.lang,difficulty:g.difficulty,categories:g.categories,count:g.length,seen});
     if(g.isVersus){
-      const final=chooseHardFinal({lang:g.lang,categories:g.categories,pack:host.settings.pack,customOnly:host.settings.customOnly,customBank,seen:host.seen,ordinary:questions});
+      const final=chooseHardFinal({lang:g.lang,categories:g.categories,pack:host.settings.pack,customOnly:host.settings.customOnly,customBank,seen,ordinary:questions});
       if(!final){g.resetForReplay();broadcast();toast(host.settings.customOnly?"v22.hardCustomMissing":"v22.hardMissing");return;}
       questions=questions.filter(q=>q.id!==final.id).slice(0,g.length-1).concat(final);
     }
