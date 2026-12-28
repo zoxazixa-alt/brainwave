@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { startServers, newPage } from './harness.mjs';
+import { startServers, newPage, FIXTURE } from './harness.mjs';
 import { openRoom, join, playGame, screenOf } from './bot.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -191,6 +191,76 @@ try {
     assert.deepEqual(again, [], 'the new host avoids what the phone already had');
     ok(`game 2, hosted on another screen with the same phone: ${game2.length} questions, none from game 1`);
     await host2.context().close(); await phone.context().close();
+  }
+
+  if (scenario('a Logic category: puzzles and pictures from questions.csv, in every game')) {
+    const head = HEADER.endsWith(',Image') ? HEADER : HEADER + ',Image';
+    const csv = [head,
+      'en,facile,Logique,,choix,How many triangles are in this picture?,3,4,5,6,,,test-tri-1.svg',
+      'en,facile,Logique,,choix,How many triangles are in this picture?,5,4,6,7,,,images/test-tri-2.svg',
+      'en,facile,Logique,,choix,What comes after 2 4 6 8?,10,12,9,16,,,',
+      'en,facile,Logique,,choix,A picture with a bad name?,1,2,3,4,,,../secret.svg',
+      'en,facile,Logique,,choix,A picture that is not there?,1,2,3,4,,,not-there.svg',
+      'fr,facile,Logique,,choix,Combien de triangles vois-tu ?,3,4,5,6,,,test-tri-1.svg',
+      'fr,facile,Logique,,choix,Combien de triangles vois-tu ?,5,4,6,7,,,test-tri-2.svg',
+      'fr,facile,Logique,,choix,Combien de triangles vois-tu ?,8,6,7,9,,,test-tri-3.svg',
+    ].join('\n');
+    const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><path d="M2 38 20 2 38 38z" fill="none" stroke="#fff"/></svg>';
+    const online = [];
+    const prepare = async ({ context }) => {
+      await context.route('**/images/**', r => /\/images\/test-tri-\d\.svg$/.test(new URL(r.request().url()).pathname)
+        ? r.fulfill({ status: 200, contentType: 'image/svg+xml', body: SVG }) : r.fulfill({ status: 404, body: 'not found' }));
+      await context.route('https://the-trivia-api.com/**', r => { online.push(r.request().url()); r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: FIXTURE }); });
+    };
+    const opts = { api: 'none', quizz: 'fixture' };
+    const hostMade = await page({ ...opts, viewport: { width: 1280, height: 800 } }, csv);
+    await prepare(hostMade);
+    // A host who saved settings before the category existed, with every category on.
+    const before = ['general_knowledge', 'history', 'geography', 'science', 'arts_and_literature', 'film_and_tv', 'music', 'sport_and_leisure', 'food_and_drink', 'society_and_culture'];
+    await hostMade.context.addInitScript(cats => { if (!sessionStorage.getItem('t-set')) { localStorage.setItem('bw-settings', JSON.stringify({ categories: cats, pack: 'all' })); sessionStorage.setItem('t-set', '1'); } }, before);
+    const host = hostMade.page;
+    const code = await openRoom(host, servers.url, { qlang: 'en', difficulty: 'easy', length: '10' });
+    const status = await tableStatus(host);
+    assert.match(status, /\b6 questions\b/, `six good rows: "${status}"`);
+    assert.match(status, /line 5 \([^)]*picture/i, `a bad picture name is named: "${status}"`);
+    assert.match(status, /line 6 \([^)]*picture[^)]*not found/i, `a missing picture is named: "${status}"`);
+    ok(`host sees "${status}"`);
+    assert.equal(await host.getAttribute('#cat-chips [data-v="logic"]', 'aria-pressed'), 'true', 'Logic is on for a host whose saved settings had every category');
+    assert.equal(await host.textContent('#cat-chips [data-v="logic"]'), 'Logic & Puzzles');
+    ok('the Logic & Puzzles category is there, and on');
+    const phoneMade = await page(opts, csv);
+    await prepare(phoneMade);
+    const phone = phoneMade.page;
+    await join(phone, servers.url, code, 'Ada');
+    await host.waitForFunction(() => document.querySelectorAll('#lobby-players li').length >= 1);
+    const asked = await playGame(host, [phone]);
+    assert.equal(asked.length, 10, 'ten questions');
+    const logic = asked.filter(q => q.image.includes('test-tri') || /2 4 6 8/.test(q.text));
+    assert.ok(logic.length >= 1, `a game with every category has a logic question: ${asked.map(q => q.cat)}`);
+    assert.ok(online.length > 0 && online.every(u => !/logic/.test(u)), `online questions are never asked for the Logic category: ${online}`);
+    ok(`an English game with every category: ${logic.length} logic question(s) among 10, online service never asked for Logic`);
+    const pictured = asked.filter(q => q.image);
+    if (pictured.length) {
+      assert.ok(pictured.every(q => /^images\/test-tri-\d\.svg$/.test(q.image) && q.imageLoaded), `pictures show on the phone: ${JSON.stringify(pictured)}`);
+      ok(`the phone shows the picture: ${pictured.map(q => q.image)}`);
+    }
+    await host.click('#btn-settings');
+    await host.waitForSelector('#seg-qlang [data-v="fr"]', { state: 'visible' });
+    await host.click('#seg-qlang [data-v="fr"]');
+    const french = await playGame(host, [phone]);
+    assert.ok(french.some(q => q.image.includes('test-tri')), `a French game with every category has a logic question: ${french.map(q => q.text)}`);
+    ok('a French game with every category has its logic question too');
+    await host.click('#btn-settings');
+    await host.waitForSelector('#cat-chips [data-v="logic"]', { state: 'visible' });
+    for (const key of before) await host.click(`#cat-chips [data-v="${key}"]`);
+    const calls = online.length;
+    const onlyLogic = await playGame(host, [phone]);
+    assert.equal(onlyLogic.length, 3, `a French game of Logic alone plays its 3 questions: ${onlyLogic.map(q => q.text)}`);
+    assert.equal(new Set(onlyLogic.map(q => q.image)).size, 3, 'three pictures with the same wording are three different questions');
+    assert.ok(onlyLogic.every(q => q.imageLoaded), 'every picture shows');
+    assert.equal(online.length, calls, 'no online call for a Logic-only game');
+    ok('a French game of Logic alone: its 3 picture questions, all shown');
+    await host.context().close(); await phone.context().close();
   }
 
   assert.deepEqual(errors, [], 'no page errors');

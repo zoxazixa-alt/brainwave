@@ -843,8 +843,19 @@ var CATEGORIES = [
   { key: "music", label: "Music" },
   { key: "sport_and_leisure", label: "Sport & Leisure" },
   { key: "food_and_drink", label: "Food & Drink" },
-  { key: "society_and_culture", label: "Society & Culture" }
+  { key: "society_and_culture", label: "Society & Culture" },
+  // Logic questions exist only in questions.csv: no online service has them.
+  { key: "logic", label: "Logic & Puzzles", online: false }
 ];
+var ONLINE_CATS = new Set(CATEGORIES.filter((c) => c.online !== false).map((c) => c.key));
+// The categories the game had before any were added; settings saved with them get new categories switched on.
+var FIRST_CATEGORIES = ["general_knowledge", "history", "geography", "science", "arts_and_literature", "film_and_tv", "music", "sport_and_leisure", "food_and_drink", "society_and_culture"];
+// A game keeps the file-only categories their share of its questions, since online questions never fill it.
+function fileOnlyShare(categories, count) {
+  const only = categories.filter((c) => !ONLINE_CATS.has(c)), online = categories.filter((c) => ONLINE_CATS.has(c));
+  const share = !only.length ? 0 : !online.length ? count : Math.max(1, Math.round(count * only.length / categories.length));
+  return { only, online, share };
+}
 var CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 var PALETTE = ["#ff6b5b", "#18c5b5", "#ffc93c", "#8b6cff", "#ff8fd1", "#4cc9f0", "#9be564", "#ff9f45", "#c792ea", "#f25f8f"];
 var GRACE_MS = 500;
@@ -1248,6 +1259,7 @@ var EN = {
   "cat.sport_and_leisure": "Sport & Leisure",
   "cat.food_and_drink": "Food & Drink",
   "cat.society_and_culture": "Society & Culture",
+  "cat.logic": "Logic & Puzzles",
   "host.defaultName": "Host",
   "host.joined": "{name} joined",
   "host.signalOk": "Game server reconnected",
@@ -1389,6 +1401,7 @@ var FR = {
   "cat.sport_and_leisure": "Sport & loisirs",
   "cat.food_and_drink": "Gastronomie",
   "cat.society_and_culture": "Société & actualité",
+  "cat.logic": "Logique",
   "host.defaultName": "Hôte",
   "host.joined": "{name} a rejoint la partie",
   "host.signalOk": "Serveur de jeu reconnecté",
@@ -1455,8 +1468,8 @@ function frenchPunctuation(s) {
 }
 Object.assign(EN,{"v2.solo": "Play solo", "v2.music": "Toggle background music", "v2.mode": "Game mode", "v2.powers": "Power-ups", "v2.events": "Special rounds", "v2.finale": "Grand finale", "v2.presenter": "Presenter", "v2.roulette": "🎡 Random category", "v2.rouletteChosen": "Selected: {cat}", "v2.wagerHint": "Risk game points only. Correct adds your wager; wrong subtracts it.", "v2.wager": "Your wager", "v2.lockWager": "Lock wager", "v2.wagerNext": "Start question", "v2.finaleTitle": "THE GRAND FINALE", "v2.wagerTitle": "HIGH STAKES", "v2.waitWagers": "{count} wagers locked", "v2.wagerLocked": "Locked: {n} pts", "v2.wagerSpectate": "Waiting for the players…", "v2.wagerOut": "You're out — watch the finale.", "v2.powerLeft": "{n} uses left", "v2.powerBefore": "Choose one power before answering.", "v2.powerUsed": "Active: {name}", "v2.powerRetry": "Tap any answer once more to confirm or change.", "v2.powerGuard": "Available only when you have a wager.", "v2.lives": "Lives: {n}", "v2.out": "Eliminated — stay to watch!", "v2.short": "Only {n} eligible questions available. Playing a shorter game.", "v2.empty": "No questions available for that selection. Try another category or difficulty.", "v2.soloStatus": "Local solo mode — no internet needed for built-in questions.", "v2.soloName": "SOLO", "v2.teamA": "Team Coral", "v2.teamB": "Team Aqua", "v2.teamWin": "Your team wins!", "v2.teamLose": "Your team finished second", "v2.teamTie": "It's a team tie!", "v2.teamNeed": "Team Battle needs at least two connected players.", "v2.joinClosed": "The game has already started. Wait for the next game.", "v2.powerReject": "Power unavailable.", "v2.mystery": "Mystery category", "v2.ach.win": "👑 Champion", "v2.ach.perfect": "🧠 Perfectionist", "v2.ach.speed": "⚡ Speed demon", "v2.ach.streak": "🔥 On fire", "v2.ach.finish": "🏁 Finisher", "v2.ach.zero": "💀 Beautiful disaster", "v2.hostSolo": "Start solo game", "v2.statusMusic": "Music", "v2.presenter.off": "Off", "v2.presenter.friendly": "Friendly", "v2.presenter.savage": "Savage", "v2.voice.good": "Nicely done. Keep that momentum!", "v2.voice.wrong": "New question, new chance.", "v2.voice.streak": "You're on a roll!", "v2.voice.none": "Nobody got it right. Next question!", "v2.voice.all": "Everyone got it. Excellent work!", "v2.savage.good": "Suspiciously competent.", "v2.savage.wrong": "A small tragedy for the educational system.", "v2.savage.streak": "Someone clearly had a childhood indoors.", "v2.savage.none": "A devastating evening for education.", "v2.savage.all": "Fine. Apparently the question was too easy.", "v2.mode.classic": "Classic", "v2.modeDesc.classic": "Standard speed and streak scoring.", "v2.mode.team": "Team Battle", "v2.modeDesc.team": "Coral vs Aqua — combined team scores.", "v2.mode.survival": "Survival", "v2.modeDesc.survival": "Three lives; last survivors take priority.", "v2.mode.sudden": "Sudden Death", "v2.modeDesc.sudden": "One mistake eliminates you.", "v2.mode.blitz": "Blitz", "v2.modeDesc.blitz": "Only five seconds per question.", "v2.mode.stakes": "High Stakes", "v2.modeDesc.stakes": "Wager virtual points before each question after the first.", "v2.pow.double": "⚡ Double", "v2.powDesc.double": "Double answer points", "v2.pow.fifty": "◐ 50/50", "v2.powDesc.fifty": "Hide two wrong answers", "v2.pow.shield": "🛡 Shield", "v2.powDesc.shield": "Keep streak and life on a wrong answer", "v2.pow.time": "⏱ +5s", "v2.powDesc.time": "Five extra seconds", "v2.pow.retry": "↻ Retry", "v2.powDesc.retry": "Confirm or change the first answer once", "v2.pow.guard": "🔒 Lock", "v2.powDesc.guard": "Protect your wager from loss", "v2.event.double": "⚡ DOUBLE POINTS", "v2.event.lightning": "⏱ LIGHTNING ROUND · 5s", "v2.event.underdog": "🚀 COMEBACK ROUND · bottom half +50%", "v2.event.mystery": "❓ MYSTERY CATEGORY"});
 Object.assign(FR,{"v2.solo": "Jouer en solo", "v2.music": "Activer ou couper la musique", "v2.mode": "Mode de jeu", "v2.powers": "Pouvoirs", "v2.events": "Manches spéciales", "v2.finale": "Grande finale", "v2.presenter": "Présentateur", "v2.roulette": "🎡 Catégorie aléatoire", "v2.rouletteChosen": "Catégorie : {cat}", "v2.wagerHint": "Mise des points du jeu uniquement. Bonne réponse : gain ; mauvaise réponse : perte.", "v2.wager": "Ta mise", "v2.lockWager": "Valider la mise", "v2.wagerNext": "Lancer la question", "v2.finaleTitle": "LA GRANDE FINALE", "v2.wagerTitle": "À HAUT RISQUE", "v2.waitWagers": "{count} mises validées", "v2.wagerLocked": "Mise validée : {n} pts", "v2.wagerSpectate": "En attente des joueurs…", "v2.wagerOut": "Éliminé — regarde la finale.", "v2.powerLeft": "{n} utilisations restantes", "v2.powerBefore": "Choisis un pouvoir avant de répondre.", "v2.powerUsed": "Actif : {name}", "v2.powerRetry": "Appuie encore une fois pour confirmer ou changer ta réponse.", "v2.powerGuard": "Disponible seulement avec une mise.", "v2.lives": "Vies : {n}", "v2.out": "Éliminé — reste pour regarder !", "v2.short": "Seulement {n} questions disponibles. Partie raccourcie.", "v2.empty": "Aucune question disponible. Change de catégorie ou de difficulté.", "v2.soloStatus": "Mode solo local — fonctionne sans Internet avec les questions intégrées.", "v2.soloName": "SOLO", "v2.teamA": "Équipe Corail", "v2.teamB": "Équipe Turquoise", "v2.teamWin": "Ton équipe gagne !", "v2.teamLose": "Ton équipe finit deuxième", "v2.teamTie": "Égalité entre équipes !", "v2.teamNeed": "Deux joueurs connectés sont nécessaires pour ce mode.", "v2.joinClosed": "La partie a déjà commencé. Attends la prochaine partie.", "v2.powerReject": "Pouvoir indisponible.", "v2.mystery": "Catégorie mystère", "v2.ach.win": "👑 Champion", "v2.ach.perfect": "🧠 Sans-faute", "v2.ach.speed": "⚡ Éclair", "v2.ach.streak": "🔥 En feu", "v2.ach.finish": "🏁 Finisseur", "v2.ach.zero": "💀 Désastre magnifique", "v2.hostSolo": "Lancer le solo", "v2.statusMusic": "Musique", "v2.presenter.off": "Désactivé", "v2.presenter.friendly": "Bienveillant", "v2.presenter.savage": "Sarcastique", "v2.voice.good": "Bien joué. Continue !", "v2.voice.wrong": "Nouvelle question, nouvelle chance.", "v2.voice.streak": "Quelle série !", "v2.voice.none": "Personne n'a trouvé. Question suivante !", "v2.voice.all": "Tout le monde a trouvé. Bravo !", "v2.savage.good": "C'est étonnamment compétent.", "v2.savage.wrong": "Une petite tragédie pour l'Éducation nationale.", "v2.savage.streak": "Quelqu'un a passé son enfance à l'intérieur.", "v2.savage.none": "Une soirée dévastatrice pour l'éducation.", "v2.savage.all": "Bon. La question était visiblement trop facile.", "v2.mode.classic": "Classique", "v2.modeDesc.classic": "Points classiques, rapidité et séries.", "v2.mode.team": "Duel d'équipes", "v2.modeDesc.team": "Corail contre Turquoise, scores cumulés.", "v2.mode.survival": "Survie", "v2.modeDesc.survival": "Trois vies ; priorité aux survivants.", "v2.mode.sudden": "Mort subite", "v2.modeDesc.sudden": "Une erreur et tu es éliminé.", "v2.mode.blitz": "Éclair", "v2.modeDesc.blitz": "Cinq secondes pour répondre.", "v2.mode.stakes": "À haut risque", "v2.modeDesc.stakes": "Mise des points virtuels avant chaque question après la première.", "v2.pow.double": "⚡ Double", "v2.powDesc.double": "Double les points de la réponse", "v2.pow.fifty": "◐ 50/50", "v2.powDesc.fifty": "Masque deux mauvaises réponses", "v2.pow.shield": "🛡 Bouclier", "v2.powDesc.shield": "Protège série et vie en cas d'erreur", "v2.pow.time": "⏱ +5 s", "v2.powDesc.time": "Cinq secondes supplémentaires", "v2.pow.retry": "↻ Seconde chance", "v2.powDesc.retry": "Confirme ou change ta première réponse une fois", "v2.pow.guard": "🔒 Protection", "v2.powDesc.guard": "Protège ta mise contre la perte", "v2.event.double": "⚡ DOUBLE POINTS", "v2.event.lightning": "⏱ MANCHE ÉCLAIR · 5 s", "v2.event.underdog": "🚀 REMONTÉE · dernière moitié +50 %", "v2.event.mystery": "❓ CATÉGORIE MYSTÈRE"});
-Object.assign(EN,{"table.loading": "Loading the question file…", "table.ok_one": "questions.csv: {count} question loaded.", "table.ok_other": "questions.csv: {count} questions loaded.", "table.skipped_one": "{count} line skipped: {list}.", "table.skipped_other": "{count} lines skipped: {list}.", "table.line": "line {n} ({why})", "table.more": "and {n} more", "table.missing": "questions.csv could not be loaded: games use online questions only.", "table.why.header": "missing columns: {detail}", "table.why.lang": "language “{detail}” unknown", "table.why.level": "level “{detail}” unknown", "table.why.cat": "category “{detail}” unknown", "table.why.pack": "pack “{detail}” unknown", "table.why.type": "type “{detail}” unknown", "table.why.blank": "the {col} cell is empty", "table.why.text": "no question", "table.why.correct": "no correct answer", "table.why.answers": "needs 2 or 4 answers", "table.why.order": "needs 4 items", "table.why.same": "two answers are the same", "table.why.number": "Réponse 1 must be a number", "table.why.margin": "Marge “{detail}” is not a number", "table.why.duplicate": "same as line {detail}", "table.why.quote": "a quote mark (\") is opened but not closed", "v21.packHint": "Pack questions come from questions.csv. Difficulty controls time and points."});
-Object.assign(FR,{"table.loading": "Chargement du fichier de questions…", "table.ok_one": "questions.csv : {count} question chargée.", "table.ok_other": "questions.csv : {count} questions chargées.", "table.skipped_one": "{count} ligne ignorée : {list}.", "table.skipped_other": "{count} lignes ignorées : {list}.", "table.line": "ligne {n} ({why})", "table.more": "et {n} autres", "table.missing": "questions.csv introuvable : les parties utilisent seulement les questions en ligne.", "table.why.header": "colonnes manquantes : {detail}", "table.why.lang": "langue « {detail} » inconnue", "table.why.level": "niveau « {detail} » inconnu", "table.why.cat": "catégorie « {detail} » inconnue", "table.why.pack": "pack « {detail} » inconnu", "table.why.type": "type « {detail} » inconnu", "table.why.blank": "case « {col} » vide", "table.why.text": "question vide", "table.why.correct": "pas de bonne réponse", "table.why.answers": "il faut 2 ou 4 réponses", "table.why.order": "il faut 4 éléments", "table.why.same": "deux réponses identiques", "table.why.number": "Réponse 1 doit être un nombre", "table.why.margin": "marge « {detail} » invalide", "table.why.duplicate": "déjà à la ligne {detail}", "table.why.quote": "guillemet (\") ouvert mais pas fermé", "v21.packHint": "Les questions des packs viennent de questions.csv. Le niveau choisi règle le temps et les points."});
+Object.assign(EN,{"table.loading": "Loading the question file…", "table.ok_one": "questions.csv: {count} question loaded.", "table.ok_other": "questions.csv: {count} questions loaded.", "table.skipped_one": "{count} line skipped: {list}.", "table.skipped_other": "{count} lines skipped: {list}.", "table.line": "line {n} ({why})", "table.more": "and {n} more", "table.missing": "questions.csv could not be loaded: games use online questions only.", "table.why.header": "missing columns: {detail}", "table.why.lang": "language “{detail}” unknown", "table.why.level": "level “{detail}” unknown", "table.why.cat": "category “{detail}” unknown", "table.why.pack": "pack “{detail}” unknown", "table.why.type": "type “{detail}” unknown", "table.why.blank": "the {col} cell is empty", "table.why.text": "no question", "table.why.correct": "no correct answer", "table.why.answers": "needs 2 or 4 answers", "table.why.order": "needs 4 items", "table.why.same": "two answers are the same", "table.why.number": "Réponse 1 must be a number", "table.why.margin": "Marge “{detail}” is not a number", "table.why.duplicate": "same as line {detail}", "table.why.image": "picture “{detail}”: give a file name from the images folder, ending in .svg, .png, .jpg, .webp or .gif", "table.why.picture_missing": "picture “{detail}” not found in the images folder", "table.why.quote": "a quote mark (\") is opened but not closed", "v21.packHint": "Pack questions come from questions.csv. Difficulty controls time and points."});
+Object.assign(FR,{"table.loading": "Chargement du fichier de questions…", "table.ok_one": "questions.csv : {count} question chargée.", "table.ok_other": "questions.csv : {count} questions chargées.", "table.skipped_one": "{count} ligne ignorée : {list}.", "table.skipped_other": "{count} lignes ignorées : {list}.", "table.line": "ligne {n} ({why})", "table.more": "et {n} autres", "table.missing": "questions.csv introuvable : les parties utilisent seulement les questions en ligne.", "table.why.header": "colonnes manquantes : {detail}", "table.why.lang": "langue « {detail} » inconnue", "table.why.level": "niveau « {detail} » inconnu", "table.why.cat": "catégorie « {detail} » inconnue", "table.why.pack": "pack « {detail} » inconnu", "table.why.type": "type « {detail} » inconnu", "table.why.blank": "case « {col} » vide", "table.why.text": "question vide", "table.why.correct": "pas de bonne réponse", "table.why.answers": "il faut 2 ou 4 réponses", "table.why.order": "il faut 4 éléments", "table.why.same": "deux réponses identiques", "table.why.number": "Réponse 1 doit être un nombre", "table.why.margin": "marge « {detail} » invalide", "table.why.duplicate": "déjà à la ligne {detail}", "table.why.image": "image « {detail} » : indique un nom de fichier du dossier images, finissant par .svg, .png, .jpg, .webp ou .gif", "table.why.picture_missing": "image « {detail} » introuvable dans le dossier images", "table.why.quote": "guillemet (\") ouvert mais pas fermé", "v21.packHint": "Les questions des packs viennent de questions.csv. Le niveau choisi règle le temps et les points."});
 EN["meta.title"]="Brainwave 2.2 · Game Show Edition"; FR["meta.title"]="Brainwave 2.2 · Édition jeu télévisé";
 Object.assign(EN,{"v2.custom": "Custom quiz creator", "v2.customHint": "Add your own questions in the selected question language and difficulty. First answer is correct.", "v2.customOnly": "Play only my custom questions", "v2.customQ": "Question", "v2.customA": "Answers (2 or 4 lines; correct first)", "v2.customFact": "Explanation (optional)", "v2.customMedia": "Optional image or sound (max 250 KB)", "v2.customAdd": "Add question", "v2.customCount": "{n} custom questions saved", "v2.customBad": "Enter a question and 2 or 4 distinct answers. Correct answer first.", "v2.customMediaBad": "Use a supported image or audio file under 250 KB.", "v2.customImport": "Import JSON", "v2.customExport": "Export JSON", "v2.customImported": "Imported {n} questions", "v2.customDelete": "Delete question", "v2.customLimit": "Custom bank is full (150 questions).", "v2.customStore": "Browser storage is full; export to keep your changes.", "v2.questionImage": "Question image", "v2.fileInvite": "Local file: share the room code with players running the same version, or host the HTML at a public HTTPS URL for QR invitations.", "v2.spin": "Spinning…"});
 Object.assign(FR,{"v2.custom": "Créer un quiz personnalisé", "v2.customHint": "Ajoute tes questions dans la langue et au niveau sélectionnés. La première réponse est la bonne.", "v2.customOnly": "Jouer uniquement mes questions", "v2.customQ": "Question", "v2.customA": "Réponses (2 ou 4 lignes ; la bonne en premier)", "v2.customFact": "Explication (optionnelle)", "v2.customMedia": "Image ou son optionnel (250 Ko max)", "v2.customAdd": "Ajouter une question", "v2.customCount": "{n} questions personnalisées", "v2.customBad": "Saisis une question et 2 ou 4 réponses distinctes, la bonne en premier.", "v2.customMediaBad": "Utilise une image ou un son compatible de moins de 250 Ko.", "v2.customImport": "Importer JSON", "v2.customExport": "Exporter JSON", "v2.customImported": "{n} questions importées", "v2.customDelete": "Supprimer la question", "v2.customLimit": "Banque pleine (150 questions).", "v2.customStore": "Stockage saturé ; exporte pour conserver tes changements.", "v2.questionImage": "Image de la question", "v2.fileInvite": "Fichier local : partage le code avec les joueurs utilisant la même version, ou héberge le HTML sur une URL HTTPS pour les invitations QR.", "v2.spin": "Tirage en cours…"});
@@ -1497,8 +1510,12 @@ var TABLE_COLUMNS = {
   lang: ["langue", "language", "lang"], level: ["niveau", "level", "difficulte", "difficulty"], cat: ["categorie", "category"],
   pack: ["pack", "theme"], type: ["type", "format"], text: ["question"],
   a1: ["reponse 1", "answer 1", "bonne reponse", "correct answer"], a2: ["reponse 2", "answer 2"], a3: ["reponse 3", "answer 3"], a4: ["reponse 4", "answer 4"],
-  margin: ["marge", "margin", "tolerance"], fact: ["explication", "explanation", "fact"]
+  margin: ["marge", "margin", "tolerance"], fact: ["explication", "explanation", "fact"],
+  image: ["image", "images", "picture", "photo", "illustration"]
 };
+// A picture is a file in the site's images folder, named in the Image column with or without "images/".
+var TABLE_PICTURE = /^(?:images\/)?([A-Za-z0-9][A-Za-z0-9_.-]{0,80}\.(?:svg|png|jpe?g|webp|gif))$/i;
+var PICTURE_PATH = /^images\/[A-Za-z0-9][A-Za-z0-9_.-]{0,80}\.(?:svg|png|jpe?g|webp|gif)$/i;
 var TABLE_NEEDED = ["lang", "level", "cat", "text", "a1"];
 var TABLE_LANGS = { fr: "fr", francais: "fr", french: "fr", en: "en", anglais: "en", english: "en" };
 var TABLE_LEVELS = { facile: "easy", easy: "easy", moyen: "medium", medium: "medium", normal: "medium", difficile: "hard", hard: "hard", dur: "hard" };
@@ -1591,7 +1608,10 @@ function readQuestionTable(text) {
     const text = tidy(get("text"), 400), fact = tidy(get("fact"), 500);
     if (!text) { bad("text"); continue; }
     const answers = ["a1", "a2", "a3", "a4"].map((k) => tidy(get(k), 160));
-    const base = { lang, difficulty, cat, type, text, fact, ...(pack ? { pack } : {}) };
+    const picture = get("image"), pictureName = picture ? TABLE_PICTURE.exec(picture)?.[1] : "";
+    if (pictureName === void 0) { bad("image", picture); continue; }
+    const media = pictureName ? { type: "image", data: "images/" + pictureName } : null;
+    const base = { lang, difficulty, cat, type, text, fact, line, ...(pack ? { pack } : {}), ...(media ? { media } : {}) };
     let q;
     if (type === "choice") {
       const [correct, ...rest] = answers, wrong = rest.filter(Boolean);
@@ -1610,7 +1630,9 @@ function readQuestionTable(text) {
       if (!Number.isFinite(tolerance) || tolerance < 0 || tolerance > 1e12) { bad("margin", get("margin")); continue; }
       q = { ...base, target, tolerance };
     }
-    q.id = "t-" + customHash(JSON.stringify([lang, type, text.toLowerCase(), q.correct ?? q.items ?? q.target, q.wrong ?? q.tolerance ?? null]));
+    const idParts = [lang, type, text.toLowerCase(), q.correct ?? q.items ?? q.target, q.wrong ?? q.tolerance ?? null];
+    if (media) idParts.push(media.data);
+    q.id = "t-" + customHash(JSON.stringify(idParts));
     if (firstLine.has(q.id)) { bad("duplicate", String(firstLine.get(q.id))); continue; }
     firstLine.set(q.id, line);
     questions.push(q);
@@ -1627,6 +1649,11 @@ function useQuestionTable(questions) {
   HARD_FINAL_BANK.push(...PACK_BANK.filter((q) => q.difficulty === "hard"));
 }
 var questionTable = { state: "loading", count: 0, problems: [] }, questionTableLoad = null;
+// Fetching the picture also puts it in the browser cache, ready for the question.
+async function pictureExists(src, fetchImpl) {
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), TABLE_TIMEOUT_MS);
+  try { return (await fetchImpl(src, { cache: "no-cache", signal: ctrl.signal })).ok; } catch { return false; } finally { clearTimeout(timer); }
+}
 // Loads questions.csv once per page; always resolves, with questionTable saying how it went.
 function loadQuestionTable(fetchImpl = globalThis.fetch?.bind(globalThis)) {
   return questionTableLoad ??= (async () => {
@@ -1634,7 +1661,16 @@ function loadQuestionTable(fetchImpl = globalThis.fetch?.bind(globalThis)) {
       const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), TABLE_TIMEOUT_MS);
       const res = await fetchImpl(TABLE_URL, { cache: "no-cache", signal: ctrl.signal }).finally(() => clearTimeout(timer));
       if (!res.ok) throw new Error("HTTP " + res.status);
-      const { questions, problems } = readQuestionTable(decodeTable(await res.arrayBuffer()));
+      const read = readQuestionTable(decodeTable(await res.arrayBuffer())), problems = read.problems;
+      // A question whose picture is not in the images folder is skipped and named, like any other bad row.
+      const pictures = [...new Set(read.questions.filter((q) => q.media).map((q) => q.media.data))];
+      const found = new Map(await Promise.all(pictures.map(async (src) => [src, await pictureExists(src, fetchImpl)])));
+      const questions = read.questions.filter((q) => {
+        if (!q.media || found.get(q.media.data)) return true;
+        problems.push({ line: q.line, code: "picture_missing", detail: q.media.data.slice("images/".length) });
+        return false;
+      });
+      problems.sort((a, b) => a.line - b.line);
       useQuestionTable(questions);
       questionTable = { state: "ok", count: questions.length, problems };
       if (problems.length) console.warn("questions.csv: rows skipped", problems);
@@ -1705,7 +1741,8 @@ var QUIZZ_CATS = {
 var FROM_QUIZZ_CAT = Object.fromEntries(Object.entries(QUIZZ_CATS).flatMap(([ours, theirs]) => theirs.map((t2) => [t2, ours])));
 function apiUrl(difficulty, categories) {
   let url = `${API_BASE}?limit=50&difficulties=${difficulty}&types=text_choice`;
-  if (categories.length && categories.length < CATEGORIES.length) url += "&categories=" + categories.join(",");
+  const asked = categories.filter((c) => ONLINE_CATS.has(c));
+  if (asked.length && asked.length < ONLINE_CATS.size) url += "&categories=" + asked.join(",");
   return url;
 }
 function normalizeApi(item) {
@@ -1758,6 +1795,7 @@ var CUSTOM_LIMIT=150, CUSTOM_MEDIA_LIMIT=250*1024;
 function customHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
 function validMedia(m){
   if(!m||typeof m.data!=="string"||m.data.length>Math.ceil(CUSTOM_MEDIA_LIMIT*4/3)+100)return null;
+  if(m.type==="image"&&PICTURE_PATH.test(m.data))return {type:"image",data:m.data};
   const image=/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
   const audio=/^data:audio\/(mpeg|wav|x-wav|ogg|mp4);base64,[A-Za-z0-9+/=]+$/i;
   return m.type==="image"&&image.test(m.data)?{type:"image",data:m.data}:m.type==="audio"&&audio.test(m.data)?{type:"audio",data:m.data}:null;
@@ -1862,18 +1900,19 @@ function fromBank(bank, difficulty, categories, seen, taken, need, rng) {
 }
 async function getQuestions({ difficulty, categories, count, seen, fetchImpl = globalThis.fetch?.bind(globalThis), rng = Math.random, timeoutMs = API_TIMEOUT_MS, lang = "en" }) {
   if (lang === "fr") return getFrench({ difficulty, categories, count, seen, fetchImpl, rng, timeoutMs });
-  const picked = [];
-  const taken = /* @__PURE__ */ new Set();
+  const { only, online: onlineCats, share } = fileOnlyShare(categories, count);
+  const picked = shuffle(BANK.filter((b) => b.difficulty === difficulty && only.includes(b.cat) && !seen.has(b.id)), rng).slice(0, share);
+  const taken = new Set(picked.map((q) => q.id));
   const texts = /* @__PURE__ */ new Set();
   let apiCount = 0;
-  let online = false;
-  for (let call = 0; call < MAX_API_CALLS && picked.length < count; call++) {
-    const batch = await fetchBatch(apiUrl(difficulty, categories), fetchImpl, timeoutMs);
+  let online = !onlineCats.length;
+  for (let call = 0; onlineCats.length && call < MAX_API_CALLS && picked.length < count; call++) {
+    const batch = await fetchBatch(apiUrl(difficulty, onlineCats), fetchImpl, timeoutMs);
     if (!Array.isArray(batch)) break;
     online = true;
     for (const item of batch) {
       const q = normalizeApi(item);
-      if (!q || !categories.includes(q.cat) || q.difficulty!==difficulty || taken.has(q.id) || seen.has(q.id) || texts.has(q.text.toLowerCase())) continue;
+      if (!q || !onlineCats.includes(q.cat) || q.difficulty!==difficulty || taken.has(q.id) || seen.has(q.id) || texts.has(q.text.toLowerCase())) continue;
       if (picked.length >= count) break;
       picked.push(q);
       taken.add(q.id);
@@ -1882,7 +1921,7 @@ async function getQuestions({ difficulty, categories, count, seen, fetchImpl = g
     }
   }
   if (picked.length < count) picked.push(...fromBank(BANK, difficulty, categories, seen, taken, count - picked.length, rng));
-  return finish(picked, apiCount, rng, !online);
+  return finish(shuffle(picked, rng), apiCount, rng, !online);
 }
 var SEEN_SHARE = 1500;
 function cleanSeenList(list) {
@@ -1900,29 +1939,31 @@ function seenAge(seen) {
   return (id) => order.get(id) ?? Infinity;
 }
 async function getFrench({ difficulty, categories, count, seen, fetchImpl, rng, timeoutMs }) {
-  const data = await fetchBatch(quizzUrl(difficulty), fetchImpl, timeoutMs);
-  const online = Array.isArray(data?.quizzes);
+  const { only, online: onlineCats, share } = fileOnlyShare(categories, count);
+  const data = onlineCats.length ? await fetchBatch(quizzUrl(difficulty), fetchImpl, timeoutMs) : null;
+  const online = !onlineCats.length || Array.isArray(data?.quizzes);
   const inCats = (q) => categories.includes(q.cat);
   const fresh = (q) => !seen.has(q.id);
-  const api = shuffle(online ? data.quizzes : [], rng).map(normalizeQuizz).filter((q) => q && inCats(q));
+  const api = shuffle(Array.isArray(data?.quizzes) ? data.quizzes : [], rng).map(normalizeQuizz).filter((q) => q && inCats(q));
   const bank = shuffle(BANK_FR.filter((b) => b.difficulty === difficulty && inCats(b)), rng);
   const age = seenAge(seen);
   const again = [...api, ...bank].filter((q) => !fresh(q)).sort((a, b) => inCats(b) - inCats(a) || age(a.id) - age(b.id));
-  const tiers = [api.filter(fresh), bank.filter((q) => inCats(q) && fresh(q)), bank.filter((q) => !inCats(q) && fresh(q)), again];
+  const tiers = [bank.filter((q) => only.includes(q.cat) && fresh(q)).slice(0, share), api.filter(fresh), bank.filter((q) => inCats(q) && fresh(q)), bank.filter((q) => !inCats(q) && fresh(q)), again];
   const picked = [];
   const taken = /* @__PURE__ */ new Set();
   const texts = /* @__PURE__ */ new Set();
   for (const tier of tiers) {
     for (const q of tier) {
       if (picked.length >= count) break;
-      const text = q.text.toLowerCase();
+      // Questions with the same wording and different pictures are different questions.
+      const text = q.text.toLowerCase() + "\n" + (q.media?.data || "");
       if (taken.has(q.id) || texts.has(text)) continue;
       picked.push(q);
       taken.add(q.id);
       texts.add(text);
     }
   }
-  return finish(picked, picked.filter((q) => q.id.startsWith("qz-")).length, rng, !online);
+  return finish(shuffle(picked, rng), picked.filter((q) => q.id.startsWith("qz-")).length, rng, !online);
 }
 function finish(picked, apiCount, rng, offline) {
   const source = apiCount === 0 ? "bank" : apiCount < picked.length ? "mixed" : "api";
@@ -2493,7 +2534,10 @@ function setMusicPhase(phase){if(musicPhase!==phase){if(globalThis.speechSynthes
       saved = JSON.parse(store.get("bw-settings") || "{}");
     } catch {
     }
-    const cats = Array.isArray(saved.categories) ? saved.categories.filter((c) => CAT_KEYS.has(c)) : [];
+    const known = Array.isArray(saved.knownCategories) ? saved.knownCategories : FIRST_CATEGORIES;
+    const added = (saved.pack ?? "all") === "all" ? CATEGORIES.map((c) => c.key).filter((k) => !known.includes(k)) : [];
+    const kept = Array.isArray(saved.categories) ? saved.categories.filter((c) => CAT_KEYS.has(c)) : [];
+    const cats = kept.length ? CATEGORIES.map((c) => c.key).filter((k) => kept.includes(k) || added.includes(k)) : [];
     return {
       difficulty: DIFFICULTY[saved.difficulty] ? saved.difficulty : "medium",
       length: [10, 15, 20].includes(saved.length) ? saved.length : 10,
@@ -2536,7 +2580,7 @@ function setMusicPhase(phase){if(musicPhase!==phase){if(globalThis.speechSynthes
   }, hostName = function() {
     return cleanName($("host-name").value || store.get("bw-name") || T("host.defaultName"));
   }, saveSettings = function() {
-    store.set("bw-settings", JSON.stringify(host.settings));
+    store.set("bw-settings", JSON.stringify({ ...host.settings, knownCategories: CATEGORIES.map((c) => c.key) }));
   }, applySettings = function() {
     const g = host.game;
     if (g.phase !== "lobby" && g.phase !== "final") return;
