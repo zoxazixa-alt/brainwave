@@ -1,50 +1,75 @@
-# Brainwave: party trivia
+# Brainwave 2.2: party trivia
 
 A general-knowledge quiz that a group plays on their own phones. One person hosts on a laptop, TV or phone. Everyone else opens the link, enters the 4-letter code (or scans the QR) and plays. No accounts and no app to install.
 
 **Play now: https://zoxazixa-alt.github.io/brainwave/**
 
+## Modifier les questions
+
+Toutes les questions intégrées au jeu sont dans **[`questions.csv`](questions.csv)**, une question par ligne. Les questions en ligne s'y ajoutent toutes seules : The Trivia API en anglais, QuizzAPI en français.
+
+**Sur GitHub :** ouvre `questions.csv`, touche le crayon (*Edit*), modifie ou ajoute des lignes, puis *Commit changes*. Le site est à jour environ une minute après.
+
+**Avec un tableur** (Excel, Numbers, Google Sheets) : télécharge le fichier, modifie-le, enregistre-le au format CSV (UTF-8 si on te le propose), puis sur GitHub fais *Add file › Upload files* avec le même nom, `questions.csv`.
+
+| Colonne | Ce qu'on y met |
+| --- | --- |
+| Langue | `fr` ou `en` |
+| Niveau | `facile`, `moyen` ou `difficile` |
+| Catégorie | Culture générale, Histoire, Géographie, Sciences, Arts & littérature, Cinéma & télé, Musique, Sport & loisirs, Gastronomie, Société & actualité |
+| Pack | vide pour le quiz général, sinon : Légendes de la musique, Cinéma et télévision, France et Maroc, Années 90 et 2000, Exploration du monde, Science et inventions, Gastronomie |
+| Type | `choix`, `ordre` ou `estimation` |
+| Question | le texte de la question |
+| Réponse 1 à 4 | **choix** : Réponse 1 est la bonne, 2 à 4 les mauvaises (ou une seule mauvaise, pour une question à 2 réponses). **ordre** : les 4 éléments dans le bon ordre, le jeu les mélange. **estimation** : Réponse 1 est le nombre exact. |
+| Marge | **estimation** seulement : l'écart accepté en solo (par exemple `5`). À plusieurs, c'est le plus proche qui gagne. |
+| Explication | facultatif : affichée après la réponse |
+
+Exemples :
+
+```
+fr,facile,Géographie,,choix,Quelle est la capitale de l'Italie ?,Rome,Milan,Naples,Turin,,
+fr,moyen,Histoire,,ordre,Classe ces dirigeants du plus ancien au plus récent.,Clovis,Charlemagne,Louis XIV,Napoléon III,,
+fr,moyen,Sciences,,estimation,Combien d'os compte le squelette d'un adulte ?,206,,,,10,Les bébés en ont environ 300 : certains se soudent en grandissant.
+```
+
+À savoir :
+- Si un texte contient une virgule, mets-le entre guillemets : `"Paris, Lyon ou Marseille ?"`. Un tableur le fait tout seul.
+- Un nombre s'écrit sans séparateur de milliers (`1440`), avec une virgule ou un point pour les décimales (`1,5`).
+- Une ligne mal remplie est ignorée et le reste fonctionne. Dans les réglages de la partie, l'écran de l'hôte indique combien de questions sont chargées et quelles lignes ont été ignorées, avec la raison.
+- Si tu changes le texte ou les réponses d'une question, le jeu la considère comme nouvelle : elle peut être reposée.
+
 ## How to play
-1. Open the site and tap **Host a game**.
-2. Pick the question language (English or French), a difficulty, the number of questions (10, 15 or 20) and the categories.
+1. Open the site and tap **Host a game**, or **Play solo**.
+2. Pick the game mode, the question language (English or French), a difficulty, the number of questions (10, 15 or 20), a question pack and the categories.
 3. Friends join from the invite link, the QR code or the room code.
-4. Answer fast. A right answer earns 500 points, plus up to 500 more for speed and a streak bonus. On Medium, points are multiplied by 1.5. On Hard they are doubled.
+4. Answer fast: points for a right answer, more for speed and streaks. On Medium points are ×1.5, on Hard ×2.
 
-| Difficulty | Time per question | Points |
-| --- | --- | --- |
-| Easy | 20 s | ×1 |
-| Medium | 15 s | ×1.5 |
-| Hard | 12 s | ×2 |
+Modes: Classic, Team Battle, Survival, Sudden Death, Blitz (5 seconds a question), High Stakes (bet points before each question), Rival and Versus. Options: power-ups, special rounds (double points, comeback round, mystery category), a grand finale, category votes and "put in order" / "estimate" questions.
 
-Turn off **I'm playing too** to use the host screen as a big scoreboard on a TV.
-
-**En français :** every screen comes in English or French. Each phone starts in its own language, and the **EN / FR** button at the top switches it. The question language is chosen once for the whole room, so a French room asks French questions on every phone, whatever language each screen is in.
+Every screen comes in English or French: the **EN / FR** button switches it on each phone. The question language is chosen once for the whole room.
 
 ## Where the questions come from
-English questions come from [The Trivia API](https://the-trivia-api.com), which has about 15,000 reviewed questions sorted by difficulty and category. French questions come from [QuizzAPI](https://quizzapi.jomoreschi.fr), which has about 1,200, mapped onto the same 10 categories (video games count as Sport & Leisure). The host's browser remembers every question it has asked and skips them in later games. If a service can't be reached, the game uses about 160 built-in questions in the room's language: a French room never gets English questions.
+- English: [The Trivia API](https://the-trivia-api.com), about 15,000 reviewed questions.
+- French: [QuizzAPI](https://quizzapi.jomoreschi.fr), about 1,150 questions.
+- `questions.csv`: the built-in questions (general quiz, the themed packs, "put in order" and "estimate" questions). They are used when an online service can't be reached, and they're the only source for packs and special formats.
+
+**No repeats.** The host's browser remembers every question it has asked, and each phone remembers the questions it was asked and tells the host when it joins. New questions always come first. Questions already played come back only when nothing new is left, the longest ago first. A pack about a single category (music, cinema, world, science, food) tops up with new online questions of that category once its own run out.
 
 ## How it works
-It's a static site with no server of its own. The host's browser runs the game and talks to each phone directly over WebRTC, using [PeerJS](https://peerjs.com) and its free connection and relay servers.
+It's a static site with no server of its own. The host's browser runs the game and talks to each phone directly over WebRTC, using [PeerJS](https://peerjs.com).
 
 ```
-index.html       screens
-css/style.css    look
-js/game.js       rules and scoring (no DOM)
-js/questions.js  Trivia API, QuizzAPI, no-repeat memory, fallback
-js/bank.js       built-in questions (English)
-js/bank-fr.js    built-in questions (French)
-js/i18n.js       every screen text in English and French
-js/net.js        host and phone connections (PeerJS)
-js/app.js        screen logic
-js/sound.js      sound effects
+index.html      the whole game: screens, look, rules, connections
+questions.csv   the built-in questions, one per row
+tests/          browser tests
 ```
+
+**Phones that can't join (often Android):** PeerJS's free relay server was shut down in 2024. Some phones need a relay (TURN) to reach the host. At the top of `index.html` there's a `RELAY SETTINGS` block to fill in with an account from a relay provider (for example Metered or ExpressTURN).
 
 ## Run it locally
 ```bash
-npx http-server -c-1 .     # any static server works
+npx http-server -c-1 .     # any static server; questions.csv must be served next to index.html
 npm install                # test tools only
-npm test                   # unit tests
-npm run e2e                # multi-browser games against a local PeerJS server, incl. network trouble
-npm run smoke              # one game against the real PeerJS cloud and Trivia API
-SMOKE_LANG=fr npm run smoke  # the same in French, against the real QuizzAPI
+npm run e2e                # games in several browsers against a local PeerJS server
+npm run smoke              # one game against the real PeerJS cloud and question services
 ```
