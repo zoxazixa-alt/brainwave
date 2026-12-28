@@ -11,3 +11,13 @@
 - 30 new "put in order" and "estimate" questions in each language.
 
 **Left as is.** The 2.1 sources (`css/`, `js/`) and their tests were removed: the page has been a single file since 2.2. Their network tests (dropped signalling, reconnection) were not ported to 2.2's screens.
+
+## Logic & Puzzles category (28 Dec 2026)
+
+**Asked for:** a category of logic questions: maths, pictures of triangles to count, "logic in general".
+
+- Category key `logic`, shown as "Logic & Puzzles" / « Logique ». No online service has it (`online: false`), so its questions come only from `questions.csv`.
+- Each game keeps file-only categories their share of questions (at least one per game when chosen, more in longer games), the online services are never asked for them, and the order/estimate mix keeps them first.
+- Pictures: an optional `Image` column names a file in `images/`. The game checks each picture exists when it loads the file (and so caches it); a bad name or a missing file skips the row and names it. Same wording with different pictures = different questions.
+- The counting pictures were drawn by a script that also counts their triangles, squares or rectangles by brute force; every answer matched the known formula.
+- Settings saved before the category existed get it switched on (unless a pack was chosen).
