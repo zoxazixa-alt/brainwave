@@ -323,6 +323,11 @@ fr,facile,Sport & loisirs,,estimation,Combien de joueurs sont sur le terrain au 
 fr,facile,Sciences,,estimation,À combien de degrés Celsius l’eau pure bout-elle au niveau de la mer ?,100,,,,2,
 fr,facile,Gastronomie,,estimation,Combien de millilitres contient un demi-litre ?,500,,,,25,
 fr,facile,Société & actualité,,estimation,Combien de jours compte février lors d’une année bissextile ?,29,,,,0,
+fr,facile,Culture générale,,estimation,Combien de minutes y a-t-il dans une journée ?,1440,,,,30,24 × 60 = 1 440.
+fr,facile,Sciences,,estimation,Combien de bras a une pieuvre ?,8,,,,0,"Huit bras, trois cœurs et du sang bleu."
+fr,facile,Sport & loisirs,,estimation,Combien de cases y a-t-il sur un échiquier ?,64,,,,0,8 rangées de 8 cases.
+fr,facile,Musique,,estimation,Combien de cordes a une guitare classique ?,6,,,,0,"Accordées mi, la, ré, sol, si, mi."
+fr,facile,Arts & littérature,,estimation,Combien de mousquetaires compte le titre du célèbre roman d'Alexandre Dumas ?,3,,,,0,"Athos, Porthos et Aramis, rejoints par d'Artagnan."
 fr,moyen,Sciences,,estimation,Combien d’os compte environ un squelette humain adulte typique ?,206,,,,15,
 fr,moyen,Sport & loisirs,,estimation,"Quelle est, en mètres, la longueur d’une piscine olympique standard ?",50,,,,2,
 fr,moyen,Géographie,,estimation,À combien de mètres environ culmine l’Everest au-dessus du niveau de la mer ?,8849,,,,350,
@@ -330,35 +335,65 @@ fr,moyen,Histoire,,estimation,En quelle année ont eu lieu les premiers Jeux oly
 fr,moyen,Cinéma & télé,,estimation,En quelle année est sorti le premier long-métrage Toy Story ?,1995,,,,2,
 fr,moyen,Musique,,estimation,Combien de touches possède un piano standard de taille normale ?,88,,,,5,
 fr,moyen,Gastronomie,,estimation,Combien de grammes y a-t-il dans trois quarts de kilogramme ?,750,,,,20,
+fr,moyen,Histoire,,estimation,En quelle année le mur de Berlin est-il tombé ?,1989,,,,2,Le 9 novembre 1989.
+fr,moyen,Culture générale,,estimation,"Combien mesure la tour Eiffel, antennes comprises, en mètres ?",330,,,,15,330 m depuis une nouvelle antenne en 2022 ; environ 312 m à son ouverture en 1889.
+fr,moyen,Sport & loisirs,,estimation,"Combien de minutes dure un match de football, sans les arrêts de jeu ?",90,,,,0,Deux mi-temps de 45 minutes.
+fr,moyen,Sciences,,estimation,"Combien de dents a un adulte, dents de sagesse comprises ?",32,,,,2,Beaucoup en ont moins : les dents de sagesse manquent souvent ou sont retirées.
+fr,moyen,Cinéma & télé,,estimation,En quelle année est sorti le premier film Harry Potter ?,2001,,,,1,Harry Potter à l'école des sorciers est sorti en 2001.
 fr,difficile,Sciences,,estimation,À combien de kilomètres par seconde environ la lumière se propage-t-elle dans le vide ?,299792,,,,10000,
 fr,difficile,Géographie,,estimation,"Quelle est environ la circonférence terrestre à l’équateur, en kilomètres ?",40075,,,,2000,
 fr,difficile,Histoire,,estimation,En quelle année a été signée la paix de Westphalie ?,1648,,,,10,
 fr,difficile,Musique,,estimation,En quelle année Beethoven est-il né ?,1770,,,,10,
 fr,difficile,Arts & littérature,,estimation,En quelle année la première partie de Don Quichotte a-t-elle été publiée ?,1605,,,,10,
+fr,difficile,Histoire,,estimation,En quelle année le Titanic a-t-il coulé ?,1912,,,,3,Dans la nuit du 14 au 15 avril 1912.
+fr,difficile,Sciences,,estimation,"À combien de kilomètres de la Terre se trouve la Lune, en moyenne ?",384400,,,,20000,Environ 384 400 km : la lumière les parcourt en un peu plus d'une seconde.
+fr,difficile,Musique,,estimation,Combien de symphonies Beethoven a-t-il achevées ?,9,,,,1,La Neuvième se termine par l'« Ode à la joie ».
+fr,difficile,Géographie,,estimation,"Quelle est la profondeur de la fosse des Mariannes à son point le plus bas, en mètres ?",10935,,,,300,Environ 10 900 m : l'Everest y tiendrait sans dépasser.
+fr,difficile,Arts & littérature,,estimation,En quelle année a paru Les Misérables de Victor Hugo ?,1862,,,,5,"En 1862, pendant l'exil de Hugo à Guernesey."
 fr,facile,Sciences,,ordre,Classe ces longueurs de la plus petite à la plus grande.,1 millimètre,1 centimètre,1 mètre,1 kilomètre,,
 fr,facile,Culture générale,,ordre,Classe ces unités de temps de la plus courte à la plus longue.,Seconde,Minute,Heure,Jour,,
 fr,facile,Histoire,,ordre,Classe ces périodes dans l’ordre chronologique.,Âge de pierre,Âge du bronze,Moyen Âge,Révolution industrielle,,
 fr,facile,Géographie,,ordre,Classe ces planètes par distance croissante au Soleil.,Mercure,Vénus,Terre,Mars,,
 fr,facile,Gastronomie,,ordre,Classe ces étapes de préparation d’une tasse de thé.,Chauffer l’eau,Verser l’eau sur le thé,Laisser infuser,Retirer le sachet,,
 fr,facile,Société & actualité,,ordre,Classe ces trimestres selon leur premier mois.,Janvier–mars,Avril–juin,Juillet–septembre,Octobre–décembre,,
+fr,facile,Sciences,,ordre,Classe ces animaux du plus léger au plus lourd (à l'âge adulte).,Souris,Chat,Cheval,Éléphant,,Une souris pèse environ 20 g ; un éléphant d'Afrique mâle, autour de 6 tonnes.
+fr,facile,Culture générale,,ordre,Remets ces mois dans l'ordre du calendrier.,Avril,Juillet,Octobre,Novembre,,
+fr,facile,Culture générale,,ordre,Classe ces formes de celle qui a le moins de côtés à celle qui en a le plus.,Triangle,Carré,Pentagone,Hexagone,,"3, 4, 5 et 6 côtés."
+fr,facile,Sciences,,ordre,Remets dans l'ordre les étapes de la vie d'un papillon.,Œuf,Chenille,Chrysalide,Papillon,,C'est dans la chrysalide que la chenille devient papillon.
+fr,facile,Histoire,,ordre,Classe ces chiffres romains du plus petit au plus grand.,V,X,L,C,,"V = 5, X = 10, L = 50, C = 100."
 fr,moyen,Cinéma & télé,,ordre,"Classe ces films par date de sortie, du plus ancien au plus récent.",Les Dents de la mer,Jurassic Park,Titanic,Avatar,,
 fr,moyen,Musique,,ordre,"Classe ces albums par date de sortie, du plus ancien au plus récent.",Thriller,Nevermind,Discovery (Daft Punk),21 (Adele),,
 fr,moyen,Histoire,,ordre,Classe ces événements du plus ancien au plus récent.,Magna Carta,Révolution française,Premier vol motorisé des frères Wright,Premier alunissage habité,,
 fr,moyen,Géographie,,ordre,Classe ces pays par superficie croissante.,Vatican,Belgique,France,Canada,,
 fr,moyen,Sciences,,ordre,Classe ces éléments du plus petit au plus grand.,Atome,Molécule,Globule rouge humain,Cœur humain,,
 fr,moyen,Sport & loisirs,,ordre,Classe ces distances d’athlétisme de la plus courte à la plus longue.,100 m,800 m,5 000 m,Marathon,,
+fr,moyen,Histoire,,ordre,Classe ces inventions de la plus ancienne à la plus récente.,Presse à imprimer (Gutenberg),Téléphone,Télévision,World Wide Web,,"Vers 1450, en 1876, dans les années 1920 et en 1989."
+fr,moyen,Géographie,,ordre,Classe ces pays du moins peuplé au plus peuplé.,Islande,Portugal,France,Brésil,,"Environ 0,4, 10, 68 et 200 millions d'habitants."
+fr,moyen,Arts & littérature,,ordre,Classe ces tomes de Harry Potter par date de parution.,À l'école des sorciers,La Chambre des secrets,Le Prisonnier d'Azkaban,La Coupe de feu,,"1997, 1998, 1999 et 2000 en anglais."
+fr,moyen,Géographie,,ordre,Classe ces fleuves du plus court au plus long.,Tamise,Rhin,Danube,Nil,,"Environ 350, 1 230, 2 850 et 6 650 km."
+fr,moyen,Musique,,ordre,Classe ces instruments à cordes du plus aigu au plus grave.,Violon,Alto,Violoncelle,Contrebasse,,La contrebasse joue les notes les plus graves de la famille des cordes.
 fr,difficile,Histoire,,ordre,Classe ces événements du plus ancien au plus récent.,Prise de Constantinople par les Ottomans,Publication de l’œuvre héliocentrique de Copernic,Grand incendie de Londres,Déclaration d’indépendance américaine,,
 fr,difficile,Arts & littérature,,ordre,Classe ces romans par date de première publication.,Orgueil et Préjugés,Jane Eyre,Les Misérables,Gatsby le Magnifique,,
 fr,difficile,Sciences,,ordre,Classe ces éléments par numéro atomique croissant.,Carbone,Oxygène,Sodium,Fer,,
 fr,difficile,Musique,,ordre,Classe ces compositeurs par année de naissance.,Vivaldi,Bach,Mozart,Beethoven,,
 fr,difficile,Cinéma & télé,,ordre,Classe ces films classiques par année de sortie.,Metropolis,Casablanca,Les Sept Samouraïs,2001 : L’Odyssée de l’espace,,
 fr,difficile,Géographie,,ordre,Classe ces océans de la plus petite à la plus grande superficie.,Arctique,Indien,Atlantique,Pacifique,,
+fr,difficile,Histoire,,ordre,Classe ces moments de l'histoire du plus ancien au plus récent.,Chute de l'Empire romain d'Occident,Bataille d'Hastings,Arrivée de la peste noire en Europe,Christophe Colomb atteint l'Amérique,,"476, 1066, 1347 et 1492."
+fr,difficile,Sciences,,ordre,Classe ces planètes de la plus petite à la plus grande (diamètre).,Mercure,Mars,Terre,Jupiter,,"Environ 4 900, 6 800, 12 700 et 140 000 km."
+fr,difficile,Arts & littérature,,ordre,Classe ces peintres par année de naissance.,Léonard de Vinci,Rembrandt,Claude Monet,Pablo Picasso,,"1452, 1606, 1840 et 1881."
+fr,difficile,Géographie,,ordre,Classe ces sommets du moins haut au plus haut.,Mont Blanc,Kilimandjaro,Aconcagua,K2,,"Environ 4 800, 5 900, 6 960 et 8 610 m."
+fr,difficile,Sport & loisirs,,ordre,Classe ces villes selon l'année de leurs premiers Jeux olympiques d'été.,Athènes,Paris,Londres,Stockholm,,"1896, 1900, 1908 et 1912."
 en,facile,Culture générale,,estimation,How many centimetres are in 1 metre?,100,,,,0,
 en,facile,Culture générale,,estimation,How many hours are in one week?,168,,,,5,
 en,facile,Sport & loisirs,,estimation,How many players are on the pitch at kickoff in a standard football match (both teams)?,22,,,,0,
 en,facile,Sciences,,estimation,How many degrees Celsius is the normal boiling point of pure water at sea level?,100,,,,2,
 en,facile,Gastronomie,,estimation,How many millilitres are in half a litre?,500,,,,25,
 en,facile,Société & actualité,,estimation,How many days does February have in a leap year?,29,,,,0,
+en,facile,Culture générale,,estimation,How many minutes are in one day?,1440,,,,30,"24 × 60 = 1,440."
+en,facile,Sciences,,estimation,How many arms does an octopus have?,8,,,,0,"Eight arms, three hearts and blue blood."
+en,facile,Sport & loisirs,,estimation,How many squares are on a chessboard?,64,,,,0,8 rows of 8 squares.
+en,facile,Musique,,estimation,How many strings does a standard guitar have?,6,,,,0,"Tuned E, A, D, G, B, E."
+en,facile,Arts & littérature,,estimation,How many musketeers are in the title of Alexandre Dumas's famous novel?,3,,,,0,"Athos, Porthos and Aramis, joined by d'Artagnan."
 en,moyen,Sciences,,estimation,Approximately how many bones are in a typical adult human skeleton?,206,,,,15,
 en,moyen,Sport & loisirs,,estimation,How many metres long is a standard Olympic-size swimming pool?,50,,,,2,
 en,moyen,Géographie,,estimation,"Approximately how tall is Mount Everest above sea level, in metres?",8849,,,,350,
@@ -366,29 +401,54 @@ en,moyen,Histoire,,estimation,In what year was the first modern Olympic Games he
 en,moyen,Cinéma & télé,,estimation,In what year was the first feature film Toy Story released?,1995,,,,2,
 en,moyen,Musique,,estimation,How many keys does a standard full-size piano have?,88,,,,5,
 en,moyen,Gastronomie,,estimation,How many grams are in three quarters of a kilogram?,750,,,,20,
+en,moyen,Histoire,,estimation,In what year did the Berlin Wall fall?,1989,,,,2,On 9 November 1989.
+en,moyen,Culture générale,,estimation,"How tall is the Eiffel Tower, including its antennas, in metres?",330,,,,15,330 m since a new antenna was added in 2022; about 312 m when it opened in 1889.
+en,moyen,Sport & loisirs,,estimation,"How many minutes does a football (soccer) match last, without stoppage time?",90,,,,0,Two halves of 45 minutes.
+en,moyen,Sciences,,estimation,"How many teeth does an adult have, including wisdom teeth?",32,,,,2,Many adults have fewer: wisdom teeth are often missing or removed.
+en,moyen,Cinéma & télé,,estimation,In what year was the first Harry Potter film released?,2001,,,,1,Harry Potter and the Philosopher's Stone came out in 2001.
 en,difficile,Sciences,,estimation,Approximately how many kilometres per second does light travel in a vacuum?,299792,,,,10000,
 en,difficile,Géographie,,estimation,Roughly how many kilometres is Earth’s circumference at the equator?,40075,,,,2000,
 en,difficile,Histoire,,estimation,In what year was the Treaty of Westphalia signed?,1648,,,,10,
 en,difficile,Musique,,estimation,In what year was Beethoven born?,1770,,,,10,
 en,difficile,Arts & littérature,,estimation,"In what year was the novel Don Quixote, Part One, published?",1605,,,,10,
+en,difficile,Histoire,,estimation,In what year did the Titanic sink?,1912,,,,3,On the night of 14 to 15 April 1912.
+en,difficile,Sciences,,estimation,"On average, how many kilometres away is the Moon from Earth?",384400,,,,20000,"About 384,400 km: light covers it in just over a second."
+en,difficile,Musique,,estimation,How many symphonies did Beethoven complete?,9,,,,1,"The Ninth ends with the ""Ode to Joy""."
+en,difficile,Géographie,,estimation,"How deep is the Mariana Trench at its deepest point, in metres?",10935,,,,300,"About 10,900 m: Mount Everest would fit inside with room to spare."
+en,difficile,Arts & littérature,,estimation,In what year was Victor Hugo's Les Misérables published?,1862,,,,5,"1862, while Hugo was in exile on Guernsey."
 en,facile,Sciences,,ordre,Put these lengths in ascending order.,1 millimetre,1 centimetre,1 metre,1 kilometre,,
 en,facile,Culture générale,,ordre,Put these time units in ascending order.,Second,Minute,Hour,Day,,
 en,facile,Histoire,,ordre,Put these periods in chronological order.,Stone Age,Bronze Age,Middle Ages,Industrial Revolution,,
 en,facile,Géographie,,ordre,Order these planets by distance from the Sun.,Mercury,Venus,Earth,Mars,,
 en,facile,Gastronomie,,ordre,Order these steps for making a cup of tea.,Heat water,Pour water onto tea,Let it steep,Remove tea bag,,
 en,facile,Société & actualité,,ordre,Order a calendar's quarters by their first month.,January–March,April–June,July–September,October–December,,
+en,facile,Sciences,,ordre,"Order these animals by typical adult weight, lightest first.",Mouse,Cat,Horse,Elephant,,A house mouse weighs about 20 g; a male African elephant around 6 tonnes.
+en,facile,Culture générale,,ordre,Put these months in calendar order.,April,July,October,November,,
+en,facile,Culture générale,,ordre,"Order these shapes by number of sides, fewest first.",Triangle,Square,Pentagon,Hexagon,,"3, 4, 5 and 6 sides."
+en,facile,Sciences,,ordre,Put the stages of a butterfly's life in order.,Egg,Caterpillar,Chrysalis,Butterfly,,The caterpillar becomes a butterfly inside the chrysalis.
+en,facile,Histoire,,ordre,Order these Roman numerals from smallest to largest.,V,X,L,C,,"V = 5, X = 10, L = 50, C = 100."
 en,moyen,Cinéma & télé,,ordre,Put these films in release order (oldest first).,Jaws,Jurassic Park,Titanic,Avatar,,
 en,moyen,Musique,,ordre,Put these albums in release order (oldest first).,Thriller,Nevermind,Discovery (Daft Punk),21 (Adele),,
 en,moyen,Histoire,,ordre,Order these milestones from earliest to latest.,Magna Carta,French Revolution,First powered flight by the Wright brothers,First Moon landing,,
 en,moyen,Géographie,,ordre,Order these countries by area (smallest first).,Vatican City,Belgium,France,Canada,,
 en,moyen,Sciences,,ordre,"Order these by their typical size, smallest to largest.",Atom,Molecule,Human red blood cell,Human heart,,
 en,moyen,Sport & loisirs,,ordre,Order these standard race distances from shortest to longest.,100 m,800 m,"5,000 m",Marathon,,
+en,moyen,Histoire,,ordre,Order these inventions from oldest to newest.,Printing press (Gutenberg),Telephone,Television,World Wide Web,,"Around 1450, 1876, the 1920s and 1989."
+en,moyen,Géographie,,ordre,"Order these countries by population, smallest first.",Iceland,Portugal,France,Brazil,,"About 0.4, 10, 68 and 200 million people."
+en,moyen,Arts & littérature,,ordre,Order these Harry Potter books by publication date.,The Philosopher's Stone,The Chamber of Secrets,The Prisoner of Azkaban,The Goblet of Fire,,"1997, 1998, 1999 and 2000."
+en,moyen,Géographie,,ordre,"Order these rivers by length, shortest first.",Thames,Rhine,Danube,Nile,,"About 350, 1,230, 2,850 and 6,650 km."
+en,moyen,Musique,,ordre,Order these string instruments from highest to lowest pitch.,Violin,Viola,Cello,Double bass,,The double bass plays the lowest notes of the string family.
 en,difficile,Histoire,,ordre,Order these events from earliest to latest.,Fall of Constantinople (Ottoman conquest),Publication of Copernicus’s heliocentric work,Great Fire of London,American Declaration of Independence,,
 en,difficile,Arts & littérature,,ordre,Order these novels by first publication date.,Pride and Prejudice,Jane Eyre,Les Misérables,The Great Gatsby,,
 en,difficile,Sciences,,ordre,Order these elements by atomic number.,Carbon,Oxygen,Sodium,Iron,,
 en,difficile,Musique,,ordre,Order these composers by birth year.,Vivaldi,Bach,Mozart,Beethoven,,
 en,difficile,Cinéma & télé,,ordre,Order these classic films by release year.,Metropolis,Casablanca,Seven Samurai,2001: A Space Odyssey,,
 en,difficile,Géographie,,ordre,Order these oceans from smallest to largest by area.,Arctic,Indian,Atlantic,Pacific,,
+en,difficile,Histoire,,ordre,"Put these moments of history in order, earliest first.",Fall of the Western Roman Empire,Battle of Hastings,Black Death reaches Europe,Columbus reaches the Americas,,"476, 1066, 1347 and 1492."
+en,difficile,Sciences,,ordre,"Order these planets by diameter, smallest first.",Mercury,Mars,Earth,Jupiter,,"About 4,900, 6,800, 12,700 and 140,000 km."
+en,difficile,Arts & littérature,,ordre,Order these painters by year of birth.,Leonardo da Vinci,Rembrandt,Claude Monet,Pablo Picasso,,"1452, 1606, 1840 and 1881."
+en,difficile,Géographie,,ordre,"Order these mountains by height, lowest first.",Mont Blanc,Kilimanjaro,Aconcagua,K2,,"About 4,800, 5,900, 6,960 and 8,610 m."
+en,difficile,Sport & loisirs,,ordre,Order these cities by when they first hosted the Summer Olympics.,Athens,Paris,London,Stockholm,,"1896, 1900, 1908 and 1912."
 fr,facile,Cinéma & télé,Années 90 et 2000,choix,Quel film sur le naufrage d’un paquebot est sorti en 1997 ?,Titanic,Pearl Harbor,The Perfect Storm,Poseidon,,
 fr,facile,Cinéma & télé,Années 90 et 2000,choix,Quelle sitcom lancée en 1994 suivait six amis à New York ?,Friends,Seinfeld,Frasier,Will & Grace,,
 fr,facile,Cinéma & télé,Années 90 et 2000,choix,Quel film sorti en 1999 met en scène Keanu Reeves dans le rôle de Neo ?,The Matrix,Speed,Point Break,Dark City,,
