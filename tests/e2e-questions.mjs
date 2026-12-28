@@ -55,6 +55,7 @@ try {
     const status = await tableStatus(r.host);
     const loaded = Number(/(\d+) questions/.exec(status)?.[1]);
     assert.ok(loaded > 600, `host sees how many questions were loaded: "${status}"`);
+    assert.doesNotMatch(status, /skipped/, `every line of the real file is used: "${status}"`);
     ok(`host sees "${status}"`);
     const asked = await playGame(r.host, r.phones);
     assert.equal(asked.length, 10, 'ten questions played');
@@ -261,6 +262,20 @@ try {
     assert.equal(online.length, calls, 'no online call for a Logic-only game');
     ok('a French game of Logic alone: its 3 picture questions, all shown');
     await host.context().close(); await phone.context().close();
+  }
+
+  if (scenario('the Logic question is kept when order and estimate questions are mixed in')) {
+    const logicTexts = new Set(CSV.split('\n').filter(l => /^en,facile,Logique,/.test(l)).map(l => flat(l.split(',')[5])));
+    const r = await room({ api: 'fixture', quizz: 'fixture' }, { qlang: 'en', difficulty: 'easy', length: '10' }, undefined, 1, { api: 'fixture', quizz: 'fixture' });
+    // The same "random" draws every time: without care, the logic question is the one the mix drops.
+    await r.host.evaluate(() => { Math.random = () => 0; });
+    const asked = await playGame(r.host, r.phones);
+    assert.equal(asked.length, 10, 'ten questions');
+    const formats = asked.filter(q => q.format).length;
+    assert.ok(formats > 0, 'order or estimate questions were mixed in');
+    assert.ok(asked.some(q => logicTexts.has(flat(q.text))), `the logic question is still there: ${asked.map(q => q.text)}`);
+    ok(`${formats} order/estimate questions mixed in, and the logic question kept`);
+    await r.close();
   }
 
   assert.deepEqual(errors, [], 'no page errors');

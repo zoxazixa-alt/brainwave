@@ -1716,7 +1716,9 @@ function mixFormats(questions,{lang,difficulty,categories,count,seen,rng=Math.ra
   const stale=questions.filter(q=>seen.has(q.id)).length;
   const extra=shuffle(pool.filter(q=>!seen.has(q.id)),rng).slice(0,Math.min(count,Math.max(Math.floor(count/3),stale+short)));
   if(extra.length<short)extra.push(...pickFresh(pool.filter(q=>!extra.includes(q)),short-extra.length,seen,rng));
-  const keep=[...questions.filter(q=>!seen.has(q.id)),...questions.filter(q=>seen.has(q.id))].slice(0,Math.max(0,count-extra.length));
+  // Kept first: new questions, and among them those of file-only categories (Logic), which online questions can't replace.
+  const rank=q=>(seen.has(q.id)?2:0)+(ONLINE_CATS.has(q.cat)?1:0);
+  const keep=[...questions].sort((a,b)=>rank(a)-rank(b)).slice(0,Math.max(0,count-extra.length));
   return shuffle([...keep,...extra.map(q=>toRound(q,rng))],rng);
 }
 
