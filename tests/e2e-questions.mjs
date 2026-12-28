@@ -1,0 +1,134 @@
+// Browser tests for the question file (questions.csv) and for questions not coming back.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { startServers, newPage } from './harness.mjs';
+import { openRoom, join, playGame, screenOf } from './bot.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const CSV = readFileSync(new URL('../questions.csv', import.meta.url), 'utf8');
+const HEADER = CSV.split('\n')[0];
+const flat = s => s.replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
+const IN_FILE = flat(CSV.replace(/""/g, '"'));
+
+const servers = await startServers({ port: 8484, peerPort: 9494 });
+const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1,localhost' } : undefined;
+const browser = await chromium.launch({ proxy });
+const errors = [];
+let step = 0;
+const ok = msg => console.log(`  ${++step}. ${msg}`);
+const scenario = name => { step = 0; console.log(`\nScenario: ${name}`); };
+
+async function page(opts = {}, csv) {
+  const made = await newPage(browser, servers, { timing: { countdown: 600, reveal: 700, board: 700 }, ...opts });
+  if (csv !== undefined) {
+    await made.context.route('**/questions.csv', r => csv === null
+      ? r.fulfill({ status: 404, body: 'not found' })
+      : r.fulfill({ status: 200, contentType: 'text/csv', body: csv }));
+  }
+  made.page.on('pageerror', e => errors.push(e.message));
+  return made;
+}
+const tableStatus = host => host.waitForFunction(() => {
+  const t = document.getElementById('table-status')?.textContent || '';
+  return /\d/.test(t) || /questions\.csv/.test(t) ? t : false;
+}, null, { timeout: 15000 }).then(h => h.jsonValue());
+
+async function room(hostOpts, settings, csv, phoneCount = 1, phoneOpts = hostOpts) {
+  const { page: host, context } = await page({ ...hostOpts, viewport: { width: 1280, height: 800 } }, csv);
+  const code = await openRoom(host, servers.url, settings);
+  const phones = [];
+  for (let i = 0; i < phoneCount; i++) {
+    const { page: p } = await page(phoneOpts, csv);
+    await join(p, servers.url, code, ['Ada', 'Bo', 'Cy'][i]);
+    phones.push(p);
+  }
+  await host.waitForFunction(n => document.querySelectorAll('#lobby-players li').length >= n, phoneCount);
+  return { host, phones, context, code, close: async () => { await host.context().close(); for (const p of phones) await p.context().close(); } };
+}
+
+try {
+  scenario('the game reads its questions from questions.csv');
+  {
+    const r = await room({ api: 'down', quizz: 'down' }, { qlang: 'en', difficulty: 'easy', length: '10' });
+    const status = await tableStatus(r.host);
+    const loaded = Number(/(\d+) questions/.exec(status)?.[1]);
+    assert.ok(loaded > 600, `host sees how many questions were loaded: "${status}"`);
+    ok(`host sees "${status}"`);
+    const asked = await playGame(r.host, r.phones);
+    assert.equal(asked.length, 10, 'ten questions played');
+    for (const q of asked) assert.ok(IN_FILE.includes(flat(q.text)), `question is a row of questions.csv: ${q.text}`);
+    ok('an English game with no online questions plays 10 questions, all from questions.csv');
+    await r.close();
+    const f = await room({ api: 'down', quizz: 'down', locale: 'fr-FR' }, { qlang: 'fr', difficulty: 'medium', length: '10' });
+    await tableStatus(f.host);
+    const askedFr = await playGame(f.host, f.phones);
+    for (const q of askedFr) assert.ok(IN_FILE.includes(flat(q.text)), `French question is a row of questions.csv: ${q.text}`);
+    ok('a French game does the same, in French');
+    await f.close();
+  }
+
+  scenario('rows the game cannot use are skipped and named to the host');
+  {
+    const csv = [HEADER,
+      'en,easy,Science,,choice,Good question one?,A1,B1,C1,D1,,',
+      'en,facile,Sciences,,choix,Good question two?,A2,B2,C2,D2,,',
+      'en,très dur,Science,,choix,Bad level?,A,B,C,D,,',
+      'en,facile,Science,,choix,No wrong answers?,A,,,,,',
+      'en,facile,Science,,estimation,How many?,lots,,,,,',
+      ''].join('\n');
+    const r = await room({}, { qlang: 'en', difficulty: 'easy', length: '10' }, csv);
+    const status = await tableStatus(r.host);
+    assert.match(status, /\b2 questions\b/, `two good rows loaded: "${status}"`);
+    for (const line of ['4', '5', '6']) assert.match(status, new RegExp(`\\b${line}\\b`), `line ${line} is named: "${status}"`);
+    ok(`host sees "${status}"`);
+    const asked = await playGame(r.host, r.phones);
+    assert.equal(asked.length, 10, 'the game still plays');
+    ok('the game still plays, with online questions');
+    await r.close();
+  }
+
+  scenario('without questions.csv the game still plays with online questions');
+  {
+    const r = await room({}, { qlang: 'en', difficulty: 'easy', length: '10' }, null);
+    const status = await tableStatus(r.host);
+    assert.match(status, /questions\.csv/, `host is told the file is missing: "${status}"`);
+    ok(`host sees "${status}"`);
+    const asked = await playGame(r.host, r.phones);
+    assert.equal(asked.length, 10, 'ten questions played');
+    ok('a game of 10 online questions plays');
+    await r.close();
+  }
+
+  scenario('a file saved by a French spreadsheet (semicolons, Windows accents) or with tabs is read');
+  {
+    const rows = [HEADER.replace(/,/g, ';'),
+      'fr;facile;Géographie;;choix;Où se trouve le Mont-Saint-Michel ?;En Normandie;En Provence;En Alsace;En Corse;;Il est à la limite de la Bretagne.',
+      'fr;facile;Histoire;;choix;"Qui a dit « Je pense, donc je suis » ?";Descartes;Voltaire;Rousseau;Pascal;;'];
+    const cp1252 = Buffer.from(rows.join('\r\n'), 'latin1');
+    const r = await room({ api: 'down', quizz: 'down', locale: 'fr-FR' }, { qlang: 'fr', difficulty: 'easy', length: '10' }, cp1252);
+    const status = await tableStatus(r.host);
+    assert.match(status, /\b2 questions\b/, `semicolon file read: "${status}"`);
+    ok(`semicolons and Windows accents: "${status}"`);
+    const asked = await playGame(r.host, r.phones);
+    assert.ok(asked.some(q => flat(q.text) === 'Où se trouve le Mont-Saint-Michel ?'), `accents survive: ${asked.map(q => q.text).join(' | ')}`);
+    ok('the phone shows "Où se trouve le Mont-Saint-Michel ?" with its accents');
+    await r.close();
+    const tabs = '\ufeff' + [HEADER.replace(/,/g, '\t'), 'en\teasy\tScience\t\tchoice\tTab question?\tA\tB\tC\tD\t\t'].join('\n');
+    const t = await room({}, { qlang: 'en' }, tabs);
+    assert.match(await tableStatus(t.host), /\b1 question\b/, 'tab-separated file read');
+    ok('a tab-separated file is read too');
+    await t.close();
+  }
+
+  assert.deepEqual(errors, [], 'no page errors');
+  console.log('\nE2E QUESTIONS PASS');
+} catch (e) {
+  console.log(`\nE2E QUESTIONS FAIL at step ${step + 1}\n`, e);
+  if (errors.length) console.log('page errors:', errors);
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+  await servers.close();
+  process.exit(process.exitCode ?? 0);
+}
