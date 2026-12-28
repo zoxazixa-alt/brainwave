@@ -76,11 +76,13 @@ try {
       'en,très dur,Science,,choix,Bad level?,A,B,C,D,,',
       'en,facile,Science,,choix,No wrong answers?,A,,,,,',
       'en,facile,Science,,estimation,How many?,lots,,,,,',
+      'en,facile,Science,,choix,"Quote never closed?,A,B,C,D,,',
+      'en,facile,Science,,choix,Good question after it?,A3,B3,C3,D3,,',
       ''].join('\n');
     const r = await room({}, { qlang: 'en', difficulty: 'easy', length: '10' }, csv);
     const status = await tableStatus(r.host);
-    assert.match(status, /\b2 questions\b/, `two good rows loaded: "${status}"`);
-    for (const line of ['4', '5', '6']) assert.match(status, new RegExp(`\\b${line}\\b`), `line ${line} is named: "${status}"`);
+    assert.match(status, /\b3 questions\b/, `three good rows loaded, one of them after a broken quote: "${status}"`);
+    for (const line of ['4', '5', '6', '7']) assert.match(status, new RegExp(`\\b${line}\\b`), `line ${line} is named: "${status}"`);
     ok(`host sees "${status}"`);
     const asked = await playGame(r.host, r.phones);
     assert.equal(asked.length, 10, 'the game still plays');
@@ -96,6 +98,11 @@ try {
     const asked = await playGame(r.host, r.phones);
     assert.equal(asked.length, 10, 'ten questions played');
     ok('a game of 10 online questions plays');
+    await r.context.unroute('**/questions.csv');
+    await playGame(r.host, r.phones);
+    await r.host.click('#btn-settings');
+    const back = await r.host.waitForFunction(() => /\d+ questions loaded/.test(document.getElementById('table-status').textContent) && document.getElementById('table-status').textContent, null, { timeout: 15000 }).then(h => h.jsonValue());
+    ok(`once the file is back, the next game reads it: "${back}"`);
     await r.close();
   }
 
@@ -117,6 +124,11 @@ try {
     assert.match(await tableStatus(t.host), /\b1 question\b/, 'tab-separated file read');
     ok('a tab-separated file is read too');
     await t.close();
+    const utf16 = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from([HEADER.replace(/,/g, '\t'), 'fr\tfacile\tHistoire\t\tchoix\tQui était « le Roi-Soleil » ?\tLouis XIV\tLouis XIII\tHenri IV\tLouis XVI\t\t'].join('\r\n'), 'utf16le')]);
+    const u = await room({}, { qlang: 'fr' }, utf16);
+    assert.match(await tableStatus(u.host), /\b1 question\b/, 'UTF-16 file read');
+    ok('a file saved by Excel as "Unicode text" (UTF-16) is read too');
+    await u.close();
   }
 
   if (scenario('"put in order" and "estimate" questions are not asked twice, and there is no lightning round')) {
