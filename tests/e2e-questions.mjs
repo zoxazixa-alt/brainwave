@@ -42,7 +42,7 @@ async function room(hostOpts, settings, csv, phoneCount = 1, phoneOpts = hostOpt
   const phones = [];
   for (let i = 0; i < phoneCount; i++) {
     const { page: p } = await page(phoneOpts, csv);
-    await join(p, servers.url, code, ['Ada', 'Bo', 'Cy'][i]);
+    await join(p, servers.url, code, ['Ada', 'Bo', 'Cy', 'Dee', 'Eli', 'Flo', 'Gus', 'Hana'][i]);
     phones.push(p);
   }
   await host.waitForFunction(n => document.querySelectorAll('#lobby-players li').length >= n, phoneCount);
@@ -275,6 +275,39 @@ try {
     assert.ok(formats > 0, 'order or estimate questions were mixed in');
     assert.ok(asked.some(q => logicTexts.has(flat(q.text))), `the logic question is still there: ${asked.map(q => q.text)}`);
     ok(`${formats} order/estimate questions mixed in, and the logic question kept`);
+    await r.close();
+  }
+
+  if (scenario('six players: all in view in the lobby, and a Team Battle game with all six')) {
+    const r = await room({ api: 'fixture', quizz: 'fixture' }, { qlang: 'fr', difficulty: 'easy', length: '10', mode: 'team' }, undefined, 6);
+    // Every name in the lobby list, with no scrolling inside it: on a laptop, on a TV and on a phone hosting.
+    const inView = () => r.host.evaluate(() => {
+      const list = document.getElementById('lobby-players'), box = list.getBoundingClientRect();
+      const rows = [...list.children].map(li => li.getBoundingClientRect());
+      const start = document.getElementById('btn-start').getBoundingClientRect();
+      return { rows: rows.length, inList: rows.filter(b => b.top >= box.top - 1 && b.bottom <= box.bottom + 1).length,
+        onScreen: rows.filter(b => b.top >= 0 && b.bottom <= innerHeight).length, startOnScreen: start.bottom <= innerHeight };
+    });
+    for (const [name, size, onScreen] of [['laptop', { width: 1366, height: 650 }, true], ['TV', { width: 1280, height: 720 }, true], ['phone', { width: 390, height: 844 }, false]]) {
+      await r.host.setViewportSize(size);
+      await r.host.evaluate(() => scrollTo(0, 0));
+      await r.host.waitForTimeout(150);
+      const v = await inView();
+      assert.equal(v.rows, 6, `six players in the lobby (${name})`);
+      assert.equal(v.inList, 6, `all six names show without scrolling the list (${name}): ${JSON.stringify(v)}`);
+      if (onScreen) assert.ok(v.onScreen === 6 && v.startOnScreen, `all six names and the start button fit on the ${name} screen: ${JSON.stringify(v)}`);
+    }
+    ok('all six names show in the lobby on a laptop, a TV and a phone');
+    await r.host.setViewportSize({ width: 1280, height: 800 });
+    const asked = await playGame(r.host, r.phones);
+    assert.equal(asked.length, 10, 'ten questions');
+    const end = await r.host.evaluate(() => ({ ranks: document.getElementById('final-ranks').children.length,
+      teams: [...document.querySelectorAll('#team-final > div')].map(d => d.textContent.trim()) }));
+    assert.equal(end.ranks, 6, 'six players on the final scores');
+    assert.equal(end.teams.length, 2, `two team totals: ${end.teams}`);
+    const screens = await Promise.all(r.phones.map(p => p.evaluate(() => [...document.querySelectorAll('section.screen')].find(s => !s.hidden)?.id)));
+    assert.deepEqual(screens, Array(6).fill('final'), 'every phone reaches the final scores');
+    ok(`a Team Battle game with six phones: 10 questions, ${end.teams.join(' vs ')}, six on the final scores`);
     await r.close();
   }
 

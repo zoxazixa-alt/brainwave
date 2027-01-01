@@ -190,6 +190,10 @@ legend { font-weight: 600; font-size: 15px; color: var(--muted); margin-bottom: 
 .plist .nm { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plist .x { border: 0; background: none; width: 44px; height: 44px; border-radius: 50%; color: var(--muted); font-size: 18px; }
 .plist .x:hover { background: var(--glass2); color: var(--ink); }
+.plist.many { gap: 6px; max-height: 52vh; }
+.plist.many li { padding: 4px 10px; }
+.plist.many .avatar { width: 30px; height: 30px; font-size: 13px; }
+.plist.many .x { margin: -5px 0; }
 .plist.compact { flex-direction: row; flex-wrap: wrap; justify-content: center; max-height: none; margin-top: 18px; }
 .plist.compact li { padding: 6px 12px 6px 6px; }
 .you-tag { font-size: 12px; font-weight: 700; color: var(--dark); background: var(--c2); border-radius: 999px; padding: 2px 8px; }
@@ -2840,6 +2844,8 @@ function setMusicPhase(phase){if(musicPhase!==phase){if(globalThis.speechSynthes
     $("host-plays").checked = st.plays;
     $("host-name").hidden = !st.plays;
     $("lobby-players").replaceChildren(...s.players.map((p) => playerRow(p, s, { kick: true })));
+    // Past four players the rows get tighter, so a room of six or more still shows every name.
+    $("lobby-players").classList.toggle("many", s.players.length > 4);
     const others = s.players.filter((p) => host.game.keyOf(p.id) !== HOST_KEY);
     $("player-count").textContent = String(s.players.length);
     $("lobby-empty").hidden = others.length > 0;
